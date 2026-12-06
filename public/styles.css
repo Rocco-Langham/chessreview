@@ -655,3 +655,28 @@ tr.click:hover td { background: rgba(129,182,76,.06); }
 .viewer-overlay { z-index: 90; }
 .drag-ghost { z-index: 100; }
 #twinFullscreen { white-space: nowrap; flex-shrink: 0; }
+
+/* ---------- player ratings ---------- */
+.tooltip { white-space: pre-line; max-width: 340px; line-height: 1.45; }
+.ratings-body { display: grid; grid-template-columns: 170px 260px minmax(0, 1fr); gap: 24px; align-items: center; }
+.ovr { text-align: center; padding: 14px 10px; border-radius: 14px; background: linear-gradient(160deg, rgba(230,179,60,.14), rgba(155,127,212,.1)); border: 1px solid rgba(230,179,60,.25); }
+.ovr-num { font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.ovr-k { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 4px 0 10px; }
+.ovr-type { font-size: 17px; font-weight: 700; color: var(--gold); margin-bottom: 4px; }
+.radar { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.radar-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.radar-label { fill: var(--muted); font-size: 11px; font-weight: 600; }
+.prows { display: flex; flex-direction: column; gap: 9px; }
+.prow { display: grid; grid-template-columns: 22px 84px minmax(0, 1fr) 34px; align-items: center; gap: 8px; cursor: help; }
+.picon { text-align: center; }
+.plabel { font-size: 14px; font-weight: 600; }
+.pbar { height: 9px; border-radius: 5px; background: var(--surface2); overflow: hidden; }
+.pbar div { height: 100%; border-radius: 5px; }
+.pval { text-align: right; font-size: 17px; font-variant-numeric: tabular-nums; }
+.elite { color: var(--gold); } .good { color: var(--win); } .avg { color: var(--text); } .weak { color: var(--loss); }
+@media (max-width: 980px) { .ratings-body { grid-template-columns: 150px minmax(0, 1fr); } .prows { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .ratings-body { grid-template-columns: minmax(0, 1fr); } .ovr { display: grid; grid-template-columns: auto 1fr; text-align: left; gap: 0 14px; align-items: center; } .ovr-num { grid-row: span 3; } .ovr-k { margin: 0; } }
+.pdetail { display: none; font-size: 12.5px; color: var(--muted); background: var(--surface2); border-radius: 8px; padding: 8px 12px; margin: -2px 0 4px 30px; }
+.pdetail ul { margin: 6px 0 0; padding-left: 16px; color: var(--text); }
+.prow.open + .pdetail { display: block; }
+.prow { cursor: pointer; }

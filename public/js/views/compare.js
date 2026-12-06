@@ -137,6 +137,13 @@ function tabCompare(a) {
         ${cmpRow("Score after a loss", r(a.afterLoss, "score"), r(b.afterLoss, "score"), (v) => `${Math.round(v)}%`)}
         ${cmpRow("Losses on time", a.l ? pct(a.howCount(a.lossHow, "Time"), a.l) : null, b.l ? pct(b.howCount(b.lossHow, "Time"), b.l) : null, (v) => `${v}%`, "", "", "low")}
         ${cmpRow("Avg game length", a.avgMoves, b.avgMoves, (v) => `${Math.round(v)} moves`, "", "", "none")}
+        <div class="h2h-sec">Player ratings</div>
+        ${(() => {
+          const ra = playerRatings(a.games), rb = playerRatings(b.games);
+          if (!ra && !rb) return "";
+          return cmpRow("Overall", ra?.overall, rb?.overall, fmt, ra?.archetype?.name || "", rb?.archetype?.name || "")
+            + RATING_KEYS.map((k) => cmpRow(`${RATING_META[k].icon} ${RATING_META[k].label}`, ra?.[k]?.value, rb?.[k]?.value, fmt)).join("");
+        })()}
         <div class="h2h-sec">Favourite openings</div>
         ${txtRow("As White", ow[0], ow[1])}
         ${txtRow("As Black", ob[0], ob[1])}
