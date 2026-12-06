@@ -680,3 +680,7 @@ tr.click:hover td { background: rgba(129,182,76,.06); }
 .pdetail ul { margin: 6px 0 0; padding-left: 16px; color: var(--text); }
 .prow.open + .pdetail { display: block; }
 .prow { cursor: pointer; }
+.rating-ovr { --c: var(--gold); font: inherit; color: inherit; text-align: left; cursor: pointer; border: 0; border-left: 3px solid; border-image: linear-gradient(var(--blue), var(--win), var(--gold), var(--purple)) 1; background: linear-gradient(90deg, rgba(230,179,60,.12), transparent); padding: 0 14px 0 10px; border-radius: 0 8px 8px 0; }
+.rating-ovr:hover { background: linear-gradient(90deg, rgba(230,179,60,.22), transparent); }
+.rating-ovr .label { color: var(--gold); }
+.rating-ovr .sub { color: var(--text); font-weight: 600; }

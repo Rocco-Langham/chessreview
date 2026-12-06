@@ -1,4 +1,4 @@
-/* ChessReview — Player ratings: Attack, Defence, Stability, Accuracy, Endgame, Clock (1–99).
+/* ChessReview — Player ratings: Attack, Defence, Stability, Accuracy, Clock (1–99).
  *
  * Most parts compare results with what the rating gap predicted (Elo expectation),
  * so a strong player isn't rated highly just for being strong — it's about style.
@@ -10,7 +10,6 @@ const RATING_META = {
   defence: { label: "Defence", icon: "🛡️", color: "#5b9bd5", about: "Hard to beat: holds up against stronger players and as Black, and rarely gets mated." },
   stability: { label: "Stability", icon: "⚓", color: "#9b7fd4", about: "Steady from game to game: doesn't tilt after losses, few bad games, doesn't drop points to weaker players." },
   accuracy: { label: "Accuracy", icon: "🎯", color: "#81b64c", about: "chess.com accuracy, and how it compares with their opponents' in the same games." },
-  endgame: { label: "Endgame", icon: "♚", color: "#e6b33c", about: "Results in long games (over 40 moves) compared with what their ratings predicted." },
   clock: { label: "Clock", icon: "⏱️", color: "#4fb3a9", about: "Handles the clock well: rarely loses on time, often wins on it." },
 };
 const RATING_KEYS = Object.keys(RATING_META);
@@ -104,20 +103,6 @@ function playerRatings(games) {
     { v: scale(edge, -6, 6), w: 1, text: edge != null ? `${edge >= 0 ? "+" : ""}${edge.toFixed(1)} accuracy vs their opponents` : "" },
   ], acc.length) : null;
 
-  // ---- Endgame
-  const long = games.filter((g) => g.moves > 40);
-  const veryLong = games.filter((g) => g.moves > 60);
-  // Long games are drawn more often for everyone, and each draw costs the favourite points.
-  // Add back what a typical player loses that way, so heavy favourites aren't marked down.
-  const drawBias = (list, gap) => (list.length ? gap * (avg(list, expectedScore) - 0.5) : 0);
-  const lRaw = rel(overExpected(long)), vlRaw = rel(overExpected(veryLong, 6));
-  const lOver = lRaw == null ? null : lRaw + drawBias(long, 0.1);
-  const vlOver = vlRaw == null ? null : vlRaw + drawBias(veryLong, 0.15);
-  out.endgame = combine([
-    { v: scale(lOver, -0.08, 0.08), w: 2, text: relTxt(lOver, `in games over 40 moves (${long.length})`) },
-    { v: scale(vlOver, -0.1, 0.1), w: 1, text: relTxt(vlOver, `in games over 60 moves (${veryLong.length})`) },
-  ], long.length);
-
   // ---- Clock (daily games don't count)
   const timed = games.filter((g) => g.timeClass !== "daily");
   const tw = timed.filter((g) => g.outcome === "win"), tl = timed.filter((g) => g.outcome === "loss");
@@ -142,7 +127,6 @@ function archetype(r) {
     defence: { name: "The Wall", text: "Very hard to beat, even for stronger players." },
     stability: { name: "The Rock", text: "Steady and hard to rattle — rarely has an off day." },
     accuracy: { name: "Precise", text: "Plays clean, accurate chess." },
-    endgame: { name: "Grinder", text: "Comes into their own in long games and endgames." },
     clock: { name: "Speedster", text: "Uses the clock as a weapon." },
   }[top];
 }
@@ -208,4 +192,12 @@ function ratingsCard(r, name) {
 document.addEventListener("click", (e) => {
   const row = e.target.closest("[data-prow]");
   if (row) row.classList.toggle("open");
+});
+
+// the player-rating tile in the profile box jumps to the full card on the Overview
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-goto-ratings]")) return;
+  const scrollToCard = () => { const c = $(".ratings-card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  if (state.tab !== "overview") { state.tab = "overview"; renderReport(); }
+  scrollToCard();
 });
