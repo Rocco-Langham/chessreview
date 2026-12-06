@@ -110,7 +110,7 @@ function tabOverview(a) {
       ${stat("Accuracy", a.avgAcc != null ? fmt1(a.avgAcc) + "%" : "—", a.accCount ? `${a.accCount} reviewed games` : "no reviewed games")}
     </div>
 
-    ${ratingsCard(playerRatings(a.games), state.profile.username)}
+    ${psychCard(psychology(a.games), state.profile.username)}
 
     <div class="card">
       <div class="row-head"><h3>Rating${rc ? ` <span class="muted">${rc.from} → ${rc.to} · peak ${rc.peak}</span>` : ""}</h3>

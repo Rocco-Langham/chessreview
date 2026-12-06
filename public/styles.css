@@ -684,3 +684,23 @@ tr.click:hover td { background: rgba(129,182,76,.06); }
 .rating-ovr:hover { background: linear-gradient(90deg, rgba(230,179,60,.22), transparent); }
 .rating-ovr .label { color: var(--gold); }
 .rating-ovr .sub { color: var(--text); font-weight: 600; }
+
+/* ---------- ratings (bars only) + psychology web ---------- */
+.ratings-body { grid-template-columns: 180px minmax(0, 1fr); }
+@media (max-width: 980px) { .ratings-body { grid-template-columns: 160px minmax(0, 1fr); } .prows { grid-column: auto; } }
+@media (max-width: 560px) { .ratings-body { grid-template-columns: minmax(0, 1fr); } }
+.radar-ring.mid { stroke-dasharray: 3 3; stroke: rgba(255,255,255,.18); }
+.psy-read { margin: 0 0 12px; font-size: 15px; }
+.psych-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: center; }
+.psy-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; align-items: start; }
+.psy-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) 36px; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface2); cursor: pointer; }
+.psy-row:hover { background: rgba(255,255,255,.06); }
+.psy-dot { width: 10px; height: 10px; border-radius: 50%; }
+.psy-row b { font-size: 14px; }
+.psy-verdict { color: var(--muted); }
+.psy-val { font-size: 20px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.psy-rows .pdetail { grid-column: 1 / -1; margin: -2px 0 4px; }
+.psy-row.open + .pdetail { display: block; }
+@media (max-width: 1100px) { .psy-rows { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .psych-body { grid-template-columns: minmax(0, 1fr); } .psych-body .radar { width: 260px; } }
+.radar { overflow: visible; }

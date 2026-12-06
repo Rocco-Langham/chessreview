@@ -136,29 +136,28 @@ function ratingTier(v) {
   return v >= 75 ? "elite" : v >= 60 ? "good" : v >= 40 ? "avg" : "weak";
 }
 
-/** Hexagon radar of the six ratings. */
-function ratingRadar(r, size = 260) {
-  const c = size / 2, R = size / 2 - 34;
+/** Radar ("web") chart. items: [{ label, value 0–100 or null, color }]. */
+function radarChart(items, size = 280) {
+  const c = size / 2, R = size / 2 - 40, n = items.length;
   const pt = (i, v) => {
-    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / RATING_KEYS.length;
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
     return [c + Math.cos(ang) * R * v, c + Math.sin(ang) * R * v];
   };
-  const ring = (f) => RATING_KEYS.map((_, i) => pt(i, f).map((x) => x.toFixed(1)).join(",")).join(" ");
-  const shape = RATING_KEYS.map((k, i) => pt(i, (r[k] ? r[k].value : 0) / 100).map((x) => x.toFixed(1)).join(",")).join(" ");
-  const labels = RATING_KEYS.map((k, i) => {
-    const [x, y] = pt(i, 1.2);
-    return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" class="radar-label">${RATING_META[k].label}</text>`;
+  const poly = (f) => items.map((it, i) => pt(i, typeof f === "function" ? f(it) : f).map((x) => x.toFixed(1)).join(",")).join(" ");
+  const labels = items.map((it, i) => {
+    const [x, y] = pt(i, 1.22);
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" class="radar-label">${esc(it.label)}</text>`;
   }).join("");
-  const dots = RATING_KEYS.map((k, i) => {
-    if (!r[k]) return "";
-    const [x, y] = pt(i, r[k].value / 100);
-    return `<circle cx="${x}" cy="${y}" r="4" fill="${RATING_META[k].color}"/>`;
+  const dots = items.map((it, i) => {
+    if (it.value == null) return "";
+    const [x, y] = pt(i, it.value / 100);
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${it.color}" stroke="#161512" stroke-width="1.5"/>`;
   }).join("");
   return `<svg class="radar" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
-    <defs><linearGradient id="radarFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b9bd5" stop-opacity=".45"/><stop offset="1" stop-color="#81b64c" stop-opacity=".45"/></linearGradient></defs>
-    ${[1, 0.75, 0.5, 0.25].map((f) => `<polygon points="${ring(f)}" class="radar-ring"/>`).join("")}
-    ${RATING_KEYS.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" class="radar-ring"/>`; }).join("")}
-    <polygon points="${shape}" fill="url(#radarFill)" stroke="#81b64c" stroke-width="2" stroke-linejoin="round"/>
+    <defs><linearGradient id="radarFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b7fd4" stop-opacity=".5"/><stop offset="1" stop-color="#5b9bd5" stop-opacity=".4"/></linearGradient></defs>
+    ${[1, 0.75, 0.5, 0.25].map((f) => `<polygon points="${poly(f)}" class="radar-ring ${f === 0.5 ? "mid" : ""}"/>`).join("")}
+    ${items.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="radar-ring"/>`; }).join("")}
+    <polygon points="${poly((it) => (it.value ?? 0) / 100)}" fill="url(#radarFill)" stroke="#9b7fd4" stroke-width="2" stroke-linejoin="round"/>
     ${dots}${labels}
   </svg>`;
 }
@@ -181,7 +180,6 @@ function ratingsCard(r, name) {
         <div class="ovr-k">overall</div>
         ${r.archetype ? `<div class="ovr-type">${esc(r.archetype.name)}</div><div class="muted small">${esc(r.archetype.text)}</div>` : ""}
       </div>
-      ${ratingRadar(r)}
       <div class="prows">${rows}</div>
     </div>
     <p class="muted small" style="margin:12px 0 0">1–99, from ${esc(name)}'s games in these filters. Results are measured against what the rating gap predicted, so these describe style rather than strength — 50 is typical.</p>
@@ -194,10 +192,10 @@ document.addEventListener("click", (e) => {
   if (row) row.classList.toggle("open");
 });
 
-// the player-rating tile in the profile box jumps to the full card on the Overview
+// the player-rating tile in the profile box jumps to the full card on the Style tab
 document.addEventListener("click", (e) => {
   if (!e.target.closest("[data-goto-ratings]")) return;
   const scrollToCard = () => { const c = $(".ratings-card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  if (state.tab !== "overview") { state.tab = "overview"; renderReport(); }
+  if (state.tab !== "style") { state.tab = "style"; renderReport(); }
   scrollToCard();
 });
