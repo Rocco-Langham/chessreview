@@ -88,7 +88,7 @@ function openingDetail(r, color) {
       <ul class="list">${lines.map((l, i) => `<li class="line-row ${l.plies.join(" ") === line.join(" ") ? "on" : ""}" data-line="${i}"><span class="mono">${esc(fmtLine(l.plies))}</span><span class="muted small nowrap">${l.n} · ${scoreTxt(l)}</span></li>`).join("")}</ul></details>` : ""}
     ${losses.length >= 3 ? `<details class="dd-section"><summary>How they lose it</summary>${barList(lossHow, losses.length, "var(--loss)")}</details>` : ""}
     <details class="dd-section"><summary>Recent games</summary>
-    <ul class="list">${recentGames.map((g) => `<li style="display:flex;justify-content:space-between;gap:10px"><span><span class="result ${g.outcome}">${g.outcome === "win" ? "W" : g.outcome === "loss" ? "L" : "½"}</span> vs ${userLink(g.oppName)} <span class="muted small">${g.oppRating}</span></span><a class="small" href="${esc(g.url)}" target="_blank" rel="noopener">${fmtDate(new Date(g.end), false)} ↗</a></li>`).join("")}</ul></details>`;
+    <ul class="list">${recentGames.map((g) => `<li class="game-li" data-view-game="${esc(g.url)}" style="display:flex;justify-content:space-between;gap:10px"><span><span class="result ${g.outcome}">${g.outcome === "win" ? "W" : g.outcome === "loss" ? "L" : "½"}</span> vs ${userLink(g.oppName)} <span class="muted small">${g.oppRating}</span></span><a class="small" href="${esc(g.url)}" target="_blank" rel="noopener">${fmtDate(new Date(g.end), false)} ↗</a></li>`).join("")}</ul></details>`;
 }
 
 const ARROW_COLORS = ["#81b64c", "#e6b33c", "#5b9bd5"];

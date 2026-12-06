@@ -19,7 +19,9 @@ Then open http://localhost:5180. You need Node 18 or newer. The only package is 
 - **How to beat them:** a plan built from their games. It shows the first move they handle worst when you have White, and your best reply to their usual first move when you have Black. It also gives tips on time control, colour, clock pressure, endgames, tilt, time of day and draws, each with how many games it's based on.
 - **Play twin:** play against a clone of the player. While the position matches one from their games, the twin picks each move as often as they really played it, and tells you so ("played Nf6 in 32 of 179 games"). Once the game leaves their games, a built-in engine takes over, tuned to roughly their rating. You can play as White, Black or a random colour, and undo moves.
 - **Style:** activity heatmap, score by hour, results against weaker and stronger players, how they win, lose and draw, momentum after wins and losses, game length, and their most played opponents
-- **Games:** every game, searchable, with a link to it on chess.com
+- **Games:** every game, searchable. Click one to open the game viewer.
+- **Game viewer:** replay any game on a board with both players' clocks and the time spent on each move. "Check for mistakes" runs the built-in engine over every move, marks blunders (??), mistakes (?) and inaccuracies (?!), shows the better move as an arrow, draws an evaluation graph you can click, and lists the key moments. It's a quick check at low depth, not Stockfish.
+- **Head-to-head:** compare the player with anyone else on chess.com: ratings, score, performance, accuracy, streaks, time losses and favourite openings side by side for the same period and filters, plus their record against each other and every game between them.
 
 Use the filters (period, time control, rated) to focus every tab. For example, set the time control you'll actually play them in before reading the game plan.
 

@@ -74,7 +74,7 @@ function renderTab() {
   let html = "";
   if (!state.archives.length) html = `<div class="notice">This player hasn't played any games yet.</div>`;
   else if (!games.length) html = `<div class="notice">No games match these filters. Try a longer period or another time control.</div>`;
-  if (games.length) html += { overview: tabOverview, openings: tabOpenings, plan: tabPlan, twin: tabTwin, style: tabStyle, games: tabGames }[state.tab](a);
+  if (games.length) html += { overview: tabOverview, openings: tabOpenings, plan: tabPlan, twin: tabTwin, style: tabStyle, games: tabGames, compare: tabCompare }[state.tab](a);
   $("#tabBody").innerHTML = html;
   after.forEach((f) => f());
   after.length = 0;

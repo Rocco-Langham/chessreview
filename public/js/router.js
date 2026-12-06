@@ -92,7 +92,7 @@ function renderRecent() {
 async function loadUser(user) {
   const token = ++state.loadToken;
   if (state.user !== user) {
-    Object.assign(state, { user, profile: null, stats: null, archives: [], months: new Map(), tab: "overview", gamesPage: 0, gamesQuery: "", gamesResult: "all", openSel: null, exPath: [], openLine: null, twin: null });
+    Object.assign(state, { user, profile: null, stats: null, archives: [], months: new Map(), tab: "overview", gamesPage: 0, gamesQuery: "", gamesResult: "all", openSel: null, exPath: [], openLine: null, twin: null, h2h: null, viewer: null });
   }
   show("loading");
   setLoading(`Looking up ${user}…`, 0.02);
@@ -152,7 +152,7 @@ async function ensureGames(token) {
       try {
         const data = await api(url.split("/pub/")[1]);
         const games = [];
-        for (const g of data.games || []) { const n = normaliseGame(g, state.user); if (n) games.push(n); }
+        for (const g of data.games || []) { const n = normaliseGame(g, state.user); if (n) { n.archive = url; games.push(n); } }
         state.months.set(url, games);
       } catch (err) {
         if (err.status === 404) state.months.set(url, []);

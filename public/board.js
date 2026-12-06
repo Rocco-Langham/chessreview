@@ -180,5 +180,22 @@ function engineMove(fen, { depth = 2, noise = 0 } = {}) {
   return { move: verbose, eval: pick.s, nodes: ctx.nodes };
 }
 
-window.ChessUI = { renderBoard, playLine, kingSquare, engineMove, fenPieces };
+/**
+ * Evaluate a position: { score (centipawns, White's point of view), best (SAN) }.
+ * Mate is reported as ±10000.
+ */
+function analysePosition(fen, depth = 2) {
+  const c = new window.Chess(fen);
+  const white = c.turn() === "w";
+  if (!c._moves({ legal: true }).length) {
+    const mated = c._isKingAttacked(c._turn);
+    return { score: mated ? (white ? -10000 : 10000) : 0, best: null };
+  }
+  const r = engineMove(fen, { depth, noise: 0 });
+  let s = Math.max(-10000, Math.min(10000, r.eval));
+  if (Math.abs(r.eval) > 90000) s = r.eval > 0 ? 10000 : -10000;
+  return { score: white ? s : -s, best: r.move.san };
+}
+
+window.ChessUI = { renderBoard, playLine, kingSquare, engineMove, fenPieces, analysePosition };
 })();
