@@ -228,6 +228,14 @@ function buildPlan(a) {
   if (a.l >= 8 && mated / a.l >= 0.3)
     tips.push({ title: "Go for the king", text: `${pct(mated, a.l)}% of their losses end in checkmate — they miss mating attacks or play on in lost positions.`, n: a.l });
 
+  // Resigning
+  const resigned = a.howCount(a.lossHow, "Resignation");
+  if (a.l >= 8 && resigned / a.l >= 0.4) {
+    const moves = games.filter((g) => g.outcome === "loss" && g.how === "Resignation" && g.moves).map((g) => g.moves).sort((x, y) => x - y);
+    const median = moves.length ? moves[Math.floor(moves.length / 2)] : null;
+    tips.push({ title: "Win material and they'll resign", text: `${pct(resigned, a.l)}% of their losses end with them resigning${median ? `, usually around move ${median}` : ""}. Win one of their major pieces (a rook or the queen) and they might resign.`, n: a.l });
+  }
+
   // Tilt
   if (a.afterLoss.n >= 10 && a.afterLoss.score - a.score <= -4)
     tips.push({ title: "Offer a rematch after you win", text: `After a loss they score ${Math.round(a.afterLoss.score)}% in their next game (vs ${Math.round(a.score)}% normally). They tilt.`, n: a.afterLoss.n });
