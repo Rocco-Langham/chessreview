@@ -95,3 +95,79 @@ function prettyTimeControl(tc) {
   const mins = base >= 60 ? `${base / 60}` : `${base}s`;
   return inc ? `${mins}+${inc}` : `${mins} min`;
 }
+
+// =====================================================================
+// Browser cache: finished months never change, so their parsed games are
+// kept in IndexedDB. Going back to a player you've seen loads instantly.
+// =====================================================================
+const GAME_CACHE_VERSION = 1; // bump when normaliseGame changes shape
+const GAME_CACHE_DAYS = 60;   // drop months not looked at for this long
+let idbPromise = null;
+function idb() {
+  if (!idbPromise) {
+    idbPromise = new Promise((resolve) => {
+      if (!window.indexedDB) return resolve(null);
+      const req = indexedDB.open("chessreview", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("months");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+  }
+  return idbPromise;
+}
+async function idbDo(mode, fn) {
+  const db = await idb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction("months", mode);
+      const req = fn(tx.objectStore("months"));
+      tx.oncomplete = () => resolve(req ? req.result : null);
+      tx.onerror = tx.onabort = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+function isFinishedArchive(url) {
+  const m = url.match(/(\d{4})\/(\d{2})$/);
+  const now = new Date();
+  return !!m && +m[1] * 100 + +m[2] < now.getFullYear() * 100 + now.getMonth() + 1;
+}
+
+/** Load one month of games for a user, from the browser cache when possible. */
+async function loadMonth(url, user) {
+  const key = `v${GAME_CACHE_VERSION}|${user}|${url}`;
+  const finished = isFinishedArchive(url);
+  if (finished) {
+    const hit = await idbDo("readonly", (s) => s.get(key));
+    if (hit && hit.games) {
+      if (Date.now() - hit.at > DAY) idbDo("readwrite", (s) => s.put({ ...hit, at: Date.now() }, key)); // keep it fresh
+      return hit.games;
+    }
+  }
+  let data;
+  try {
+    data = await api(url.split("/pub/")[1]);
+  } catch (err) {
+    if (err.status === 404) return [];
+    throw err;
+  }
+  const games = [];
+  for (const g of data.games || []) { const n = normaliseGame(g, user); if (n) { n.archive = url; games.push(n); } }
+  if (finished) idbDo("readwrite", (s) => s.put({ games, at: Date.now() }, key));
+  return games;
+}
+
+// tidy up old entries once per visit
+setTimeout(() => {
+  const cutoff = Date.now() - GAME_CACHE_DAYS * DAY;
+  idbDo("readwrite", (s) => {
+    const req = s.openCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if (!c) return;
+      if (!String(c.key).startsWith(`v${GAME_CACHE_VERSION}|`) || !c.value || c.value.at < cutoff) c.delete();
+      c.continue();
+    };
+    return null;
+  });
+}, 5000);

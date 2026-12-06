@@ -55,15 +55,7 @@ async function loadCompare(name) {
     const worker = async () => {
       while (queue.length && alive()) {
         const url = queue.shift();
-        try {
-          const data = await api(url.split("/pub/")[1]);
-          const games = [];
-          for (const g of data.games || []) { const n = normaliseGame(g, name); if (n) { n.archive = url; games.push(n); } }
-          h.months.set(url, games);
-        } catch (err) {
-          if (err.status === 404) h.months.set(url, []);
-          else throw err;
-        }
+        h.months.set(url, await loadMonth(url, name));
         done++;
         h.progress = done / total;
         if (alive() && state.tab === "compare") { const bar = $("#h2hProgress"); if (bar) bar.style.width = `${Math.round(h.progress * 100)}%`; }

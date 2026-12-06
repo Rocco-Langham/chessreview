@@ -36,6 +36,8 @@ function newTwinGame(userColor) {
     promo: null, // { from, to } while choosing a promotion piece
     clock: tc ? { w: tc[0] * 60000, b: tc[0] * 60000, inc: tc[1] * 1000, since: null } : null,
     flagged: null, // colour that ran out of time
+    clockLog: [],  // seconds left for the mover after each ply (for the game viewer)
+    started: Date.now(),
   };
   startTwinTimer();
   if (userColor === "b") setTimeout(twinPlay, 400);
@@ -59,6 +61,7 @@ function clockAfterMove(t, mover) {
   if (c.since != null) c[mover] = Math.max(0, c[mover] - (now - c.since)) + c.inc;
   // the clock starts once both sides have made a move, like on chess.com
   c.since = t.chess.history().length >= 2 ? now : null;
+  t.clockLog[t.chess.history().length - 1] = c[mover] / 1000;
 }
 function fmtTwinClock(ms) {
   const s = ms / 1000;
@@ -189,6 +192,7 @@ function twinUndo() {
   if (t.chess.turn() !== t.userColor) t.chess.undo();
   t.selected = null; t.info = null;
   t.inBook = true; t.bookMoves = Math.min(t.bookMoves, t.chess.history().length);
+  t.clockLog.length = t.chess.history().length;
   if (t.clock) t.clock.since = t.chess.history().length >= 2 ? performance.now() : null;
   renderTwin();
   if (t.chess.turn() !== t.userColor) setTimeout(twinPlay, 300);
@@ -332,6 +336,10 @@ function twinInner() {
           </select></label>
           <button class="btn btn-ghost" id="twinUndo" ${sans.length < 1 || t.thinking || t.flagged ? "disabled" : ""}>Undo</button>
         </div>
+        ${sans.length >= 2 ? `<div class="twin-actions">
+          ${twinOver(t) || !t.clock ? `<button class="btn btn-play" data-twin-review>🔍 Review this game</button>` : ""}
+          <button class="btn btn-ghost" data-twin-pgn>Copy PGN</button>
+        </div>` : ""}
         <p class="muted small" style="margin:14px 0 0">Book uses ${p}'s games in the current filters (${esc($("#periodSel").selectedOptions[0].text.toLowerCase())}, ${esc($("#classSel").selectedOptions[0].text.toLowerCase())}). Change them above, then start a new game.</p>
       </div>
     </div>`;
@@ -348,4 +356,72 @@ document.addEventListener("change", (e) => {
   // a clock change starts a fresh game with the same colour
   newTwinGame(state.twin ? state.twin.userColor : "w");
   renderTwin();
+});
+
+// ---------- review and export ----------
+function twinResult(t) {
+  const c = t.chess;
+  const youWhite = t.userColor === "w";
+  if (t.flagged) return { res: t.flagged === "w" ? "0-1" : "1-0", outcome: t.flagged === t.userColor ? "loss" : "win", how: "Time" };
+  if (c.isCheckmate()) return { res: c.turn() === "w" ? "0-1" : "1-0", outcome: c.turn() === t.userColor ? "loss" : "win", how: "Checkmate" };
+  if (c.isDraw()) return { res: "1/2-1/2", outcome: "draw", how: c.isStalemate() ? "Stalemate" : c.isThreefoldRepetition() ? "Repetition" : c.isInsufficientMaterial() ? "Insufficient material" : "50-move rule" };
+  return { res: "*", outcome: "ongoing", how: "", youWhite };
+}
+
+function twinPgn(t) {
+  const names = { you: "You", twin: `${state.profile.username}'s twin` };
+  const r = twinResult(t);
+  const d = new Date(t.started);
+  const headers = {
+    Event: `ChessReview: vs ${state.profile.username}'s twin`,
+    Site: location.origin,
+    Date: `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`,
+    White: t.userColor === "w" ? names.you : names.twin,
+    Black: t.userColor === "w" ? names.twin : names.you,
+    Result: r.res,
+  };
+  const tc = twinTimeControl(t);
+  if (tc) headers.TimeControl = tc;
+  const head = Object.entries(headers).map(([k, v]) => `[${k} "${String(v).replace(/"/g, "'")}"]`).join("\n");
+  // movetext, with clock comments when the game had a clock
+  const sans = t.chess.history();
+  let body = "";
+  sans.forEach((m, i) => {
+    if (i % 2 === 0) body += `${i / 2 + 1}. `;
+    body += m + " ";
+    const sec = t.clock ? t.clockLog[i] : null;
+    if (sec != null) {
+      const h = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60), ss = (sec % 60).toFixed(1);
+      body += `{[%clk ${h}:${String(mm).padStart(2, "0")}:${ss.padStart(4, "0")}]} `;
+    }
+  });
+  return `${head}\n\n${body}${r.res}\n`;
+}
+
+function twinTimeControl(t) {
+  const tc = TWIN_CLOCKS[state.twinClock || "none"];
+  return t.clock && tc ? `${tc[0] * 60}+${tc[1]}` : "";
+}
+
+function twinReview() {
+  const t = state.twin;
+  if (!t || t.chess.history().length < 1) return;
+  const r = twinResult(t);
+  const you = { username: "You", rating: "" };
+  const twin = { username: `${state.profile.username}'s twin`, rating: "" };
+  const youW = t.userColor === "w";
+  const tc = twinTimeControl(t);
+  openLocalGame(
+    { color: youW ? "white" : "black", outcome: r.outcome, how: r.how, timeClass: "Practice game", timeControl: tc, end: Date.now(), opening: "" },
+    twinPgn(t),
+    youW ? you : twin,
+    youW ? twin : you,
+    t.clock ? t.chess.history().map((_, i) => t.clockLog[i] ?? null) : null,
+  );
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-twin-review]")) { twinReview(); return; }
+  const cp = e.target.closest("[data-twin-pgn]");
+  if (cp && state.twin) copyText(cp, twinPgn(state.twin));
 });

@@ -22,6 +22,37 @@ function userFromLocation() {
   if (m) return decodeURIComponent(m[1]);
   return new URLSearchParams(location.search).get("u");
 }
+// ---------------- shareable links ----------------
+// /u/hikaru?tab=openings&period=12&tc=blitz&rated=all&vs=someone&game=<chess.com game url>
+const TABS = ["overview", "openings", "plan", "style", "games", "compare", "twin"];
+const DEFAULTS = { tab: "overview", period: "3", tclass: "all", rated: "rated" };
+function applyUrlParams() {
+  const q = new URLSearchParams(location.search);
+  const tab = q.get("tab"), period = q.get("period"), tc = q.get("tc"), rated = q.get("rated");
+  if (TABS.includes(tab)) state.tab = tab;
+  if (["1", "3", "6", "12", "all"].includes(period)) state.period = period;
+  if (tc === "all" || CLASSES.includes(tc)) state.tclass = tc;
+  if (rated === "all" || rated === "rated") state.rated = rated;
+  const game = q.get("game");
+  return {
+    vs: (q.get("vs") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "") || null,
+    game: game && /^https:\/\/www\.chess\.com\/game\//.test(game) ? game : null,
+  };
+}
+/** Keep the address bar in step with what's on screen, so it can be copied and shared. */
+function syncUrl() {
+  if (!state.user || !/^\/u\//.test(location.pathname)) return;
+  const q = new URLSearchParams();
+  if (state.tab !== DEFAULTS.tab) q.set("tab", state.tab);
+  if (state.period !== DEFAULTS.period) q.set("period", state.period);
+  if (state.tclass !== DEFAULTS.tclass) q.set("tc", state.tclass);
+  if (state.rated !== DEFAULTS.rated) q.set("rated", state.rated);
+  if (state.tab === "compare" && state.h2h && state.h2h.profile && !state.h2h.error) q.set("vs", state.h2h.user);
+  if (state.viewer && state.viewer.game && state.viewer.game.url && !state.viewer.game.local) q.set("game", state.viewer.game.url);
+  const url = `/u/${encodeURIComponent(state.user)}${q.toString() ? "?" + q : ""}`;
+  if (url !== location.pathname + location.search) history.replaceState({}, "", url);
+}
+
 function go(username) {
   username = (username || "").trim().replace(/^@/, "");
   const urlMatch = username.match(/chess\.com\/(?:member|stats\/[a-z]+\/[a-z]+)\/([A-Za-z0-9_-]+)/i);
@@ -94,6 +125,7 @@ async function loadUser(user) {
   if (state.user !== user) {
     Object.assign(state, { user, profile: null, stats: null, archives: [], months: new Map(), tab: "overview", gamesPage: 0, gamesQuery: "", gamesResult: "all", openSel: null, exPath: [], openLine: null, twin: null, h2h: null, viewer: null });
   }
+  const linked = applyUrlParams();
   show("loading");
   setLoading(`Looking up ${user}…`, 0.02);
   try {
@@ -119,6 +151,8 @@ async function loadUser(user) {
     if (token !== state.loadToken) return;
     renderReport();
     show("report");
+    if (linked.game && !state.viewer) openGame(linked.game);
+    if (linked.vs && state.tab === "compare" && (!state.h2h || state.h2h.user !== linked.vs)) loadCompare(linked.vs);
   } catch (err) {
     if (token !== state.loadToken) return;
     if (err.status === 404) showError("Player not found", `There's no chess.com account called "${user}".`);
@@ -149,15 +183,7 @@ async function ensureGames(token) {
     while (queue.length) {
       if (token !== state.loadToken) return;
       const url = queue.shift();
-      try {
-        const data = await api(url.split("/pub/")[1]);
-        const games = [];
-        for (const g of data.games || []) { const n = normaliseGame(g, state.user); if (n) { n.archive = url; games.push(n); } }
-        state.months.set(url, games);
-      } catch (err) {
-        if (err.status === 404) state.months.set(url, []);
-        else throw err;
-      }
+      state.months.set(url, await loadMonth(url, state.user));
       done++;
       if (token === state.loadToken) setLoading(`Fetched ${done} of ${total} month${total > 1 ? "s" : ""}…`, 0.05 + (done / total) * 0.95);
     }

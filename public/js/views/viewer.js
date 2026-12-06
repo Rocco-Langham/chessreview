@@ -31,41 +31,58 @@ async function openGame(url) {
   try {
     const data = await api(game.archive.split("/pub/")[1]);
     const raw = (data.games || []).find((g) => g.url === url);
-    if (!raw || state.viewer?.token !== token) return;
-    const chess = new window.Chess();
-    chess.loadPgn(raw.pgn);
-    const moves = chess.history({ verbose: true });
-    const clkByFen = {};
-    for (const c of chess.getComments()) {
-      const m = c.comment && c.comment.match(/%clk\s+([\d:.]+)/);
-      if (m) clkByFen[c.fen] = clockSeconds(m[1]);
-    }
-    const inc = Number(String(raw.time_control || "").split("+")[1] || 0);
-    const clocks = moves.map((m) => clkByFen[m.after] ?? null);
-    const base = Number(String(raw.time_control || "").split(/[+/]/)[0]) || null;
-    const spent = clocks.map((c, i) => {
-      if (c == null) return null;
-      const prev = i >= 2 ? clocks[i - 2] : base;
-      return prev == null ? null : Math.max(0, prev - c + inc);
-    });
-    Object.assign(state.viewer, {
-      loading: false,
-      white: raw.white,
-      black: raw.black,
-      moves,
-      fens: [moves[0] ? moves[0].before : chess.fen(), ...moves.map((m) => m.after)],
-      clocks,
-      spent,
-      ply: moves.length,
-      evals: null,
-      best: null,
-    });
+    if (state.viewer?.token !== token) return;
+    if (!raw) throw new Error("Couldn't find this game on chess.com.");
+    setupViewer(raw.pgn, raw.white, raw.black, raw.time_control);
   } catch (err) {
     if (state.viewer?.token !== token) return;
     state.viewer.loading = false;
     state.viewer.error = err.message || "Couldn't load this game.";
   }
   renderViewer();
+  syncUrl();
+}
+
+/** Open a game that isn't on chess.com (e.g. one played against the twin). */
+function openLocalGame(game, pgn, white, black, clocks) {
+  state.viewer = { game: { ...game, local: true }, loading: true, token: {} };
+  setupViewer(pgn, white, black, game.timeControl, clocks);
+  renderViewer();
+}
+
+/** Parse the PGN into moves, positions and clocks. clocks (seconds per ply) can be given directly. */
+function setupViewer(pgn, white, black, timeControl, givenClocks) {
+  const v = state.viewer;
+  const chess = new window.Chess();
+  chess.loadPgn(pgn);
+  const moves = chess.history({ verbose: true });
+  const clkByFen = {};
+  for (const c of chess.getComments()) {
+    const m = c.comment && c.comment.match(/%clk\s+([\d:.]+)/);
+    if (m) clkByFen[c.fen] = clockSeconds(m[1]);
+  }
+  const tc = String(timeControl || "");
+  const inc = Number(tc.split("+")[1] || 0);
+  const clocks = givenClocks || moves.map((m) => clkByFen[m.after] ?? null);
+  const base = Number(tc.split(/[+/]/)[0]) || null;
+  const spent = clocks.map((c, i) => {
+    if (c == null) return null;
+    const prev = i >= 2 ? clocks[i - 2] : base;
+    return prev == null ? null : Math.max(0, prev - c + inc);
+  });
+  Object.assign(v, {
+    loading: false,
+    pgn,
+    white,
+    black,
+    moves,
+    fens: [moves[0] ? moves[0].before : chess.fen(), ...moves.map((m) => m.after)],
+    clocks,
+    spent,
+    ply: moves.length,
+    evals: null,
+    best: null,
+  });
 }
 
 function closeViewer() {
@@ -73,6 +90,14 @@ function closeViewer() {
   const el = $("#viewer");
   if (el) el.remove();
   document.body.classList.remove("no-scroll");
+  syncUrl();
+}
+
+async function copyText(btn, text, done = "Copied ✓") {
+  const label = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = done; }
+  catch { btn.textContent = "Couldn't copy"; }
+  setTimeout(() => { btn.textContent = label; }, 1500);
 }
 
 function viewerGoto(ply) {
@@ -196,8 +221,8 @@ function renderViewer() {
   const bar = (side) => {
     const p = v[side];
     const isMe = g.color === side;
-    return `<div class="vbar"><span class="dot ${side}"></span><b>${isMe ? esc(p.username) : userLink(p.username)}</b> <span class="muted small">${p.rating}</span>
-      ${isMe ? `<span class="tag online">reviewed</span>` : ""}<span class="vclock">${fmtClock(clockAt(side))}</span></div>`;
+    return `<div class="vbar"><span class="dot ${side}"></span><b>${isMe || g.local ? esc(p.username) : userLink(p.username)}</b> <span class="muted small">${p.rating}</span>
+      ${isMe ? `<span class="tag online">${g.local ? "you" : "reviewed"}</span>` : ""}<span class="vclock">${fmtClock(clockAt(side))}</span></div>`;
   };
   const top = orient === "w" ? "black" : "white";
   const bottom = orient === "w" ? "white" : "black";
@@ -223,18 +248,25 @@ function renderViewer() {
     ? v.moves.map((m, i) => ({ i, j: judgeMove(v, i) })).filter((x) => x.j && x.j.cls !== "inacc").sort((a, b) => b.j.drop - a.j.drop).slice(0, 5)
     : [];
 
-  const resultTxt = g.outcome === "win" ? `${esc(v[g.color].username)} won` : g.outcome === "loss" ? `${esc(v[g.color === "white" ? "black" : "white"].username)} won` : "Draw";
+  const resultTxt = g.outcome === "ongoing" ? "Unfinished" : g.outcome === "win" ? `${esc(v[g.color].username)} won` : g.outcome === "loss" ? `${esc(v[g.color === "white" ? "black" : "white"].username)} won` : "Draw";
 
   el.innerHTML = `
     <div class="viewer">
       <div class="viewer-head">
         <div>
-          <div class="label-eyebrow">${esc(CLASS_META[g.timeClass]?.label || g.timeClass)} · ${prettyTimeControl(g.timeControl)} · ${fmtDate(new Date(g.end))}</div>
-          <h3 style="margin:2px 0 0">${esc(v.white.username)} vs ${esc(v.black.username)} <span class="result ${g.outcome}">· ${resultTxt}</span> <span class="muted small">by ${esc(g.how.toLowerCase())}</span></h3>
-          <div class="muted small">${esc(g.opening)}</div>
+          <div class="label-eyebrow">${esc(CLASS_META[g.timeClass]?.label || g.timeClass)}${g.timeControl ? ` · ${prettyTimeControl(g.timeControl)}` : ""} · ${fmtDate(new Date(g.end))}</div>
+          <h3 style="margin:2px 0 0">${esc(v.white.username)} vs ${esc(v.black.username)} <span class="result ${g.outcome}">· ${resultTxt}</span> ${g.how ? `<span class="muted small">by ${esc(g.how.toLowerCase())}</span>` : ""}</h3>
+          ${g.opening ? `<div class="muted small">${esc(g.opening)}</div>` : ""}
         </div>
         <div class="viewer-actions">
-          <a class="btn btn-ghost" href="${esc(g.url)}" target="_blank" rel="noopener">chess.com ↗</a>
+          <div class="dropdown">
+            <button class="btn btn-ghost dd-btn">Share ▾</button>
+            <div class="dd-menu right">
+              <button data-vcopy="pgn">Copy PGN</button>
+              ${g.local ? "" : `<button data-vcopy="link">Copy link to this game</button>
+              <a href="${esc(g.url)}" target="_blank" rel="noopener">Open on chess.com ↗</a>`}
+            </div>
+          </div>
           <button class="viewer-close" data-vclose title="Close (Esc)">✕</button>
         </div>
       </div>
@@ -280,7 +312,9 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#viewer [data-go]")) { closeViewer(); return; } // let the router handle it
   const p = e.target.closest("#viewer [data-vply]");
   if (p) { viewerGoto(+p.dataset.vply); return; }
-  if (e.target.closest("[data-vcheck]")) runCheck();
+  if (e.target.closest("[data-vcheck]")) { runCheck(); return; }
+  const cp = e.target.closest("#viewer [data-vcopy]");
+  if (cp && state.viewer) copyText(cp, cp.dataset.vcopy === "pgn" ? state.viewer.pgn : location.origin + location.pathname + location.search);
 });
 document.addEventListener("keydown", (e) => {
   if (!state.viewer || !state.viewer.moves) { if (state.viewer && e.key === "Escape") closeViewer(); return; }

@@ -45,7 +45,7 @@ function renderProfile() {
         <div class="dd-menu right">
           <a href="${esc(p.url)}" target="_blank" rel="noopener">Profile on chess.com ↗</a>
           <a href="https://www.chess.com/games/archive/${encodeURIComponent(p.username)}" target="_blank" rel="noopener">Game archive on chess.com ↗</a>
-          <button id="copyLink">Copy link to this review</button>
+          <button id="copyLink" title="Includes the tab and filters you're looking at">Copy link to this review</button>
           <button id="refreshData">Reload latest games</button>
         </div>
       </div>
@@ -79,6 +79,7 @@ function renderTab() {
   after.forEach((f) => f());
   after.length = 0;
   bindTab();
+  syncUrl();
 }
 
 const stat = (k, v, s = "", cls = "") => `<div class="stat"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${s}</div></div>`;

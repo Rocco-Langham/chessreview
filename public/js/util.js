@@ -74,14 +74,20 @@ function fmtLine(plies, from = 0) {
 // =====================================================================
 // API
 // =====================================================================
-async function api(path) {
-  const res = await fetch("/api/" + path);
-  let data = null;
-  try { data = await res.json(); } catch { /* ignore */ }
-  if (!res.ok) {
+async function api(path, tries = 4) {
+  for (let i = 0; ; i++) {
+    const res = await fetch("/api/" + path);
+    let data = null;
+    try { data = await res.json(); } catch { /* ignore */ }
+    if (res.ok) return data;
+    // the server asked us to wait: do so (up to 15s) and try again
+    const wait = Number(res.headers.get("Retry-After"));
+    if ((res.status === 429 || res.status === 503) && wait && i < tries - 1) {
+      await new Promise((r) => setTimeout(r, Math.min(wait, 15) * 1000));
+      continue;
+    }
     const err = new Error((data && (data.error || data.message)) || `Request failed (${res.status})`);
     err.status = res.status;
     throw err;
   }
-  return data;
 }
