@@ -67,7 +67,7 @@ document.addEventListener("click", (e) => {
   const goto = e.target.closest("[data-goto]");
   if (goto) { state.tab = goto.dataset.goto; renderReport(); window.scrollTo({ top: $(".toolbar-row").offsetTop - 10, behavior: "smooth" }); return; }
   const sq = e.target.closest("#twinBoard [data-sq]");
-  if (sq) { twinClick(sq.dataset.sq); return; }
+  if (sq) { if (!window.__twinSkipClick) twinClick(sq.dataset.sq); return; }
   const tn = e.target.closest("[data-twin-new]");
   if (tn) {
     const v = tn.dataset.twinNew;
@@ -75,16 +75,7 @@ document.addEventListener("click", (e) => {
     renderTwin();
     return;
   }
-  if (e.target.closest("#twinUndo") && state.twin && !state.twin.thinking) {
-    const t = state.twin;
-    t.chess.undo();
-    if (t.chess.turn() !== t.userColor) t.chess.undo();
-    t.selected = null; t.info = null;
-    t.inBook = true; t.bookMoves = Math.min(t.bookMoves, t.chess.history().length);
-    renderTwin();
-    if (t.chess.turn() !== t.userColor) setTimeout(twinPlay, 300);
-    return;
-  }
+  if (e.target.closest("#twinUndo")) { twinUndo(); return; }
   const chip = e.target.closest("[data-user]");
   if (chip) { go(chip.dataset.user); return; }
   const link = e.target.closest("[data-go]");
