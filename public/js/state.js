@@ -22,6 +22,7 @@ const state = {
   openColor: "white",
   openSel: null,     // selected opening family
   exPath: [],        // move explorer path
+  exSel: null,       // explorer: selected square
   openLine: null,    // line shown on the opening board
   openStep: 0,
   openExpanded: new Set(),

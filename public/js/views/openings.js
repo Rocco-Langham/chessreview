@@ -136,7 +136,7 @@ function moveExplorer(games, color) {
   }
 
   const table = !next.length
-    ? `<div class="empty">No more moves recorded from here.</div>`
+    ? `<div class="empty">${reach.length ? "No more moves recorded from here." : `${esc(state.profile.username)} has never reached this position. Step back with ◀ or keep moving pieces to explore.`}</div>`
     : theirMove
       ? `<div class="table-wrap"><table>
           <thead><tr><th>Their move</th><th>Chance they play it</th><th class="num">Games</th><th style="width:20%"></th><th class="num">Score</th></tr></thead>
@@ -163,12 +163,12 @@ function moveExplorer(games, color) {
           <button data-excolor="black" class="${color === "black" ? "on" : ""}">♚ Black</button>
         </div></div>
       <div class="row-head-right">
-        <span class="muted small">${here.n} games reach this position · they score ${scoreTxt(here)}</span>
+        <span class="muted small">Drag or click pieces to move · ${here.n} games reach this position · they score ${scoreTxt(here)}</span>
         <button class="btn btn-ghost" id="exFullscreen" title="Full screen (Esc to exit)">${fs ? "✕ Exit full screen" : "⛶ Full screen"}</button>
       </div></div>
     <div class="explorer">
       <div class="explorer-board">
-        ${renderBoard({ fen, orientation: color === "white" ? "w" : "b", lastMove: moves[moves.length - 1], arrows, id: "exBoard" })}
+        ${renderBoard({ fen, orientation: color === "white" ? "w" : "b", lastMove: moves[moves.length - 1], arrows: state.exSel ? [] : arrows, selected: state.exSel, targets: exTargets(chess), check: chess.inCheck() ? kingSquare(chess, chess.turn()) : null, interactive: true, id: "exBoard" })}
         <div class="board-controls">
           <button data-ex="0" title="Start">⏮</button><button data-ex="${Math.max(0, idx - 1)}" title="Back (←)">◀</button>
           ${next[0] ? `<button data-move="${esc(next[0].m)}" title="Most likely move (→)">▶</button>` : `<button disabled>▶</button>`}
@@ -192,3 +192,71 @@ function renderExplorer() {
   const games = filteredGames().filter((g) => g.color === state.exColor);
   card.innerHTML = moveExplorer(games, state.exColor);
 }
+
+// ---------- moving pieces on the explorer board ----------
+const exTargets = (chess) => (state.exSel ? chess.moves({ square: state.exSel, verbose: true }).map((m) => m.to) : []);
+
+/** Plays from → to on the explorer board if legal (promotes to a queen). Returns true if played. */
+function exTryMove(from, to) {
+  const { chess } = playLine(state.exPath);
+  const mv = chess.moves({ square: from, verbose: true }).find((m) => m.to === to && (!m.promotion || m.promotion === "q"));
+  if (!mv) return false;
+  state.exSel = null;
+  state.exPath = [...state.exPath, mv.san];
+  renderExplorer();
+  return true;
+}
+
+function exClick(sq) {
+  if (state.exSel && exTryMove(state.exSel, sq)) return;
+  const { chess } = playLine(state.exPath);
+  const p = chess.get(sq);
+  state.exSel = p && p.color === chess.turn() && state.exSel !== sq ? sq : null;
+  renderExplorer();
+}
+
+let exDrag = null; // { from, x, y, ghost, started, size }
+document.addEventListener("pointerdown", (e) => {
+  const sqEl = e.target.closest("#exBoard [data-sq]");
+  if (!sqEl || e.button !== 0) return;
+  const { chess } = playLine(state.exPath);
+  const p = chess.get(sqEl.dataset.sq);
+  if (!p || p.color !== chess.turn()) return;
+  exDrag = { from: sqEl.dataset.sq, x: e.clientX, y: e.clientY, ghost: null, started: false, size: sqEl.getBoundingClientRect().width };
+});
+document.addEventListener("pointermove", (e) => {
+  const d = exDrag;
+  if (!d) return;
+  if (!d.started) {
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
+    d.started = true;
+    state.exSel = d.from;
+    renderExplorer(); // shows the target dots
+    const pc = $(`#exBoard [data-sq="${d.from}"] .pc`);
+    d.ghost = document.createElement("div");
+    d.ghost.className = "drag-ghost";
+    d.ghost.style.width = d.ghost.style.height = `${d.size}px`;
+    d.ghost.innerHTML = pc ? pc.outerHTML : "";
+    document.body.appendChild(d.ghost);
+    if (pc) pc.classList.add("dragging");
+  }
+  e.preventDefault();
+  d.ghost.style.transform = `translate(${e.clientX - d.size / 2}px, ${e.clientY - d.size / 2}px)`;
+  $$("#exBoard .sq.drop-over").forEach((s) => s.classList.remove("drop-over"));
+  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest("#exBoard [data-sq]");
+  if (over) over.classList.add("drop-over");
+});
+function endExDrag(e, cancelled) {
+  const d = exDrag;
+  exDrag = null;
+  if (!d || !d.started) return;
+  d.ghost.remove();
+  window.__exSkipClick = true; // the click that follows a drag is not a second click
+  setTimeout(() => (window.__exSkipClick = false), 0);
+  const over = !cancelled && document.elementFromPoint(e.clientX, e.clientY)?.closest("#exBoard [data-sq]");
+  if (over && exTryMove(d.from, over.dataset.sq)) return;
+  state.exSel = d.from; // dropped somewhere illegal: snap back, keep it selected
+  renderExplorer();
+}
+document.addEventListener("pointerup", (e) => endExDrag(e, false));
+document.addEventListener("pointercancel", (e) => endExDrag(e, true));

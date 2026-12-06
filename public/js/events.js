@@ -6,7 +6,7 @@
 // =====================================================================
 function bindTab() {
   $$("#chartClassSeg button").forEach((b) => (b.onclick = () => { state.chartClass = b.dataset.v; renderTab(); }));
-  $$("#openColorSeg button").forEach((b) => (b.onclick = () => { state.openColor = b.dataset.v; state.exColor = b.dataset.v; state.openSel = null; state.openLine = null; state.exPath = []; renderTab(); }));
+  $$("#openColorSeg button").forEach((b) => (b.onclick = () => { state.openColor = b.dataset.v; state.exColor = b.dataset.v; state.openSel = null; state.openLine = null; state.exPath = []; state.exSel = null; renderTab(); }));
   $$("tr[data-open]").forEach((tr) => (tr.onclick = (e) => {
     const exp = e.target.closest("[data-expand]");
     if (exp) {
@@ -56,12 +56,14 @@ document.addEventListener("click", (e) => {
   if (ddBtn) { ddBtn.parentElement.classList.toggle("open"); return; }
 
   // move explorer (delegated so it keeps working inside full screen)
+  const exSq = e.target.closest("#exBoard [data-sq]");
+  if (exSq) { if (!window.__exSkipClick) exClick(exSq.dataset.sq); return; }
   const exMove = e.target.closest("#explorerCard [data-move]");
-  if (exMove) { state.exPath = [...state.exPath, exMove.dataset.move]; renderExplorer(); return; }
+  if (exMove) { state.exSel = null; state.exPath = [...state.exPath, exMove.dataset.move]; renderExplorer(); return; }
   const exBack = e.target.closest("#explorerCard [data-ex]");
-  if (exBack) { state.exPath = state.exPath.slice(0, +exBack.dataset.ex); renderExplorer(); return; }
+  if (exBack) { state.exSel = null; state.exPath = state.exPath.slice(0, +exBack.dataset.ex); renderExplorer(); return; }
   const exCol = e.target.closest("[data-excolor]");
-  if (exCol) { if (state.exColor !== exCol.dataset.excolor) { state.exColor = exCol.dataset.excolor; state.exPath = []; renderExplorer(); } return; }
+  if (exCol) { if (state.exColor !== exCol.dataset.excolor) { state.exColor = exCol.dataset.excolor; state.exPath = []; state.exSel = null; renderExplorer(); } return; }
   if (e.target.closest("#exFullscreen")) { setExplorerFull(!state.exFull); return; }
 
   const goto = e.target.closest("[data-goto]");
@@ -121,7 +123,7 @@ document.addEventListener("fullscreenchange", () => { if (!document.fullscreenEl
 document.addEventListener("keydown", (e) => {
   if (!$("#explorerCard") || state.tab !== "openings" || /input|select|textarea/i.test(e.target.tagName)) return;
   if (e.key === "Escape" && state.exFull) { setExplorerFull(false); return; }
-  if (e.key === "ArrowLeft" && state.exPath.length) { state.exPath = state.exPath.slice(0, -1); renderExplorer(); e.preventDefault(); }
+  if (e.key === "ArrowLeft" && state.exPath.length) { state.exSel = null; state.exPath = state.exPath.slice(0, -1); renderExplorer(); e.preventDefault(); }
   if (e.key === "ArrowRight") { const btn = $("#explorerCard .board-controls [data-move]"); if (btn) { btn.click(); e.preventDefault(); } }
 });
 
