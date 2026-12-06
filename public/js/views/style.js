@@ -8,7 +8,6 @@ function tabStyle(a) {
   const opps = a.opponents.slice().sort(sorters[state.oppSort]).slice(0, 15);
   const th = (k, label) => `<th class="sortable num" data-sort="${k}">${label}${state.oppSort === k ? " ↓" : ""}</th>`;
   return `
-    ${ratingsCard(playerRatings(a.games), state.profile.username)}
     <div class="card"><h3>When they play <span class="muted">· your local time, hover for score</span></h3>${heatmap(a.heat)}</div>
     <div class="grid g2">
       <div class="card"><h3>Score by hour <span class="muted">· green good, red bad</span></h3>${columns(hourBuckets, { labelEvery: 3 })}</div>

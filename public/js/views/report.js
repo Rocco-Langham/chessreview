@@ -24,12 +24,6 @@ function renderProfile() {
     ratings.push(`<div class="rating" style="--c:${col}"><div class="label">${label}</div><div class="value">${st.last.rating}</div><div class="sub">best ${st.best ? st.best.rating : "—"}</div></div>`);
   };
   add("chess_bullet", "Bullet"); add("chess_blitz", "Blitz"); add("chess_rapid", "Rapid"); add("chess_daily", "Daily");
-  // our own player rating, from their games in the current filters
-  const pr = playerRatings(filteredGames());
-  if (pr && pr.overall != null) {
-    const top = RATING_KEYS.filter((k) => pr[k]).map((k) => `${RATING_META[k].label} ${pr[k].value}`).join(" · ");
-    ratings.unshift(`<button class="rating rating-ovr" data-goto-ratings data-tip="${esc(top)}"><div class="label">Player rating</div><div class="value ${ratingTier(pr.overall)}">${pr.overall}</div><div class="sub">${esc(pr.archetype ? pr.archetype.name : "")}</div></button>`);
-  }
   if (s.tactics && s.tactics.highest) ratings.push(`<div class="rating"><div class="label">Puzzles</div><div class="value">${s.tactics.highest.rating}</div><div class="sub">highest</div></div>`);
   if (s.fide) ratings.push(`<div class="rating"><div class="label">FIDE</div><div class="value">${s.fide}</div><div class="sub">&nbsp;</div></div>`);
 
@@ -109,8 +103,6 @@ function tabOverview(a) {
       ${stat("Performance", fmt(a.perf), `avg opponent ${fmt(a.avgOpp)}`)}
       ${stat("Accuracy", a.avgAcc != null ? fmt1(a.avgAcc) + "%" : "—", a.accCount ? `${a.accCount} reviewed games` : "no reviewed games")}
     </div>
-
-    ${psychCard(psychology(a.games), state.profile.username)}
 
     <div class="card">
       <div class="row-head"><h3>Rating${rc ? ` <span class="muted">${rc.from} → ${rc.to} · peak ${rc.peak}</span>` : ""}</h3>
