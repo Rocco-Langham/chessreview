@@ -89,7 +89,7 @@ function closeViewer() {
   state.viewer = null;
   const el = $("#viewer");
   if (el) el.remove();
-  document.body.classList.remove("no-scroll");
+  if (!state.twinFull && !state.exFull) document.body.classList.remove("no-scroll");
   syncUrl();
 }
 

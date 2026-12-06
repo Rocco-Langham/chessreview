@@ -62,6 +62,7 @@ function go(username) {
   route();
 }
 function route() {
+  if (state.twinFull) setTwinFull(false);
   const u = userFromLocation();
   if (u) loadUser(u.toLowerCase());
   else { document.title = "ChessReview — chess.com account reviews"; renderRecent(); renderLanding(); show("landing"); }

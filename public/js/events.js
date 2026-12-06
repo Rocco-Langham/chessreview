@@ -103,6 +103,7 @@ $("#tabs").addEventListener("click", (e) => {
   if (!b) return;
   state.tab = b.dataset.tab;
   if (state.exFull) setExplorerFull(false);
+  if (state.twinFull) setTwinFull(false);
   renderReport();
 });
 window.addEventListener("popstate", route);

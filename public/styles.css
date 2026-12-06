@@ -639,3 +639,19 @@ tr.click:hover td { background: rgba(129,182,76,.06); }
 .twin-clock.low.running { background: var(--loss); color: #fff; border-color: var(--loss); }
 .twin-tc { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
 .twin-tc select { background: var(--surface2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+
+/* ---------- twin full screen ---------- */
+.twin-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.twin-title h3 { margin: 0; }
+#twinWrap.fs { position: fixed; inset: 0; z-index: 80; background: radial-gradient(1200px 600px at 20% 0%, rgba(91,155,213,.08), transparent), var(--bg); padding: 20px 36px; overflow: auto; display: flex; align-items: center; justify-content: center; }
+#twinWrap.fs .twin { width: 100%; max-width: 1500px; grid-template-columns: min(calc(100vh - 130px), 60vw) minmax(300px, 420px); justify-content: center; gap: 32px; }
+#twinWrap.fs .player-bar { font-size: 16px; }
+#twinWrap.fs .twin-clock { font-size: 22px; }
+#twinWrap.fs .move-grid { max-height: 34vh; }
+@media (max-width: 860px) {
+  #twinWrap.fs { padding: 12px; align-items: flex-start; }
+  #twinWrap.fs .twin { grid-template-columns: minmax(0, 1fr); }
+}
+.viewer-overlay { z-index: 90; }
+.drag-ghost { z-index: 100; }
+#twinFullscreen { white-space: nowrap; flex-shrink: 0; }

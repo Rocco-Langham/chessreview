@@ -252,7 +252,7 @@ document.addEventListener("pointercancel", (e) => endTwinDrag(e, true));
 // ---------- rendering ----------
 function tabTwin() {
   if (!state.twin) newTwinGame("w");
-  return `<div id="twinWrap">${twinInner()}</div>`;
+  return `<div id="twinWrap" class="${state.twinFull ? "fs" : ""}">${twinInner()}</div>`;
 }
 
 function renderTwin() {
@@ -317,7 +317,8 @@ function twinInner() {
         <div class="player-bar"><span class="dot ${t.userColor === "w" ? "white" : "black"}"></span><b>You</b>${clockEl(t.userColor)}</div>
       </div>
       <div class="card twin-side">
-        <h3>Play ${p}'s twin</h3>
+        <div class="twin-title"><h3>Play ${p}'s twin</h3>
+          <button class="btn btn-ghost" id="twinFullscreen" title="${state.twinFull ? "Exit full screen (Esc)" : "Full screen"}">${state.twinFull ? "✕ Exit full screen" : "⛶ Full screen"}</button></div>
         <div class="twin-status">${status}</div>
         ${info}
         <div class="twin-meta"><span>Book moves played: <b>${t.bookMoves}</b></span><span>${t.inBook ? `<span class="win">● In their book</span>` : `<span class="muted">● Engine</span>`}</span></div>
@@ -424,4 +425,29 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-twin-review]")) { twinReview(); return; }
   const cp = e.target.closest("[data-twin-pgn]");
   if (cp && state.twin) copyText(cp, twinPgn(state.twin));
+});
+
+// ---------- full screen ----------
+/** The twin fills the window (CSS), and asks the browser for real full screen where allowed. */
+function setTwinFull(on) {
+  state.twinFull = on;
+  document.body.classList.toggle("no-scroll", on);
+  const wrap = $("#twinWrap");
+  if (wrap) wrap.classList.toggle("fs", on);
+  if (on && document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  renderTwin();
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#twinFullscreen")) setTwinFull(!state.twinFull);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && state.twinFull && !state.viewer && $("#twinWrap")) {
+    if (state.twin && state.twin.promo) return; // Esc there is for the promotion picker
+    setTwinFull(false);
+  }
+});
+// leaving the browser's full screen (its own Esc) also leaves ours
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && state.twinFull) setTwinFull(false);
 });
