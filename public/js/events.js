@@ -1,0 +1,137 @@
+/* ChessReview — Event wiring and start-up. Loaded last. */
+"use strict";
+
+// =====================================================================
+// Events
+// =====================================================================
+function bindTab() {
+  $$("#chartClassSeg button").forEach((b) => (b.onclick = () => { state.chartClass = b.dataset.v; renderTab(); }));
+  $$("#openColorSeg button").forEach((b) => (b.onclick = () => { state.openColor = b.dataset.v; state.exColor = b.dataset.v; state.openSel = null; state.openLine = null; state.exPath = []; renderTab(); }));
+  $$("tr[data-open]").forEach((tr) => (tr.onclick = (e) => {
+    const exp = e.target.closest("[data-expand]");
+    if (exp) {
+      const key = state.openColor + exp.dataset.expand;
+      state.openExpanded.has(key) ? state.openExpanded.delete(key) : state.openExpanded.add(key);
+    } else if (state.openSel !== tr.dataset.open) { state.openSel = tr.dataset.open; state.openLine = null; }
+    renderTab();
+  }));
+  $$("[data-step]").forEach((b) => (b.onclick = () => { state.openStep = +b.dataset.step; renderTab(); }));
+  $$("[data-line]").forEach((li) => (li.onclick = () => {
+    const rows = analyse(filteredGames()).openings[state.openColor].find((r) => r.name === state.openSel);
+    const lines = [...groupBy(rows.list.filter((g) => g.plies.length >= 8), (g) => g.plies.slice(0, 8).join(" ")).entries()].sort((x, y) => y[1].length - x[1].length);
+    state.openLine = lines[+li.dataset.line][0].split(" ");
+    state.openStep = state.openLine.length;
+    renderTab();
+  }));
+  $$("th[data-sort]").forEach((th) => (th.onclick = () => { state.oppSort = th.dataset.sort; renderTab(); }));
+  const gs = $("#gameSearch");
+  if (gs) {
+    let t;
+    gs.oninput = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        state.gamesQuery = gs.value; state.gamesPage = 0; renderTab();
+        const el = $("#gameSearch"); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+      }, 250);
+    };
+    $("#gameResult").onchange = (e) => { state.gamesResult = e.target.value; state.gamesPage = 0; renderTab(); };
+    $("#prevPage").onclick = () => { state.gamesPage--; renderTab(); };
+    $("#nextPage").onclick = () => { state.gamesPage++; renderTab(); };
+  }
+}
+
+for (const id of ["#heroSearch", "#topSearch"]) {
+  $(id).addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = e.target.querySelector("input");
+    go(input.value);
+    input.value = "";
+    input.blur();
+  });
+}
+document.addEventListener("click", (e) => {
+  // dropdowns: toggle the clicked one, close the rest
+  const ddBtn = e.target.closest(".dd-btn");
+  $$(".dropdown.open").forEach((d) => { if (!ddBtn || d !== ddBtn.parentElement) d.classList.remove("open"); });
+  if (ddBtn) { ddBtn.parentElement.classList.toggle("open"); return; }
+
+  // move explorer (delegated so it keeps working inside full screen)
+  const exMove = e.target.closest("#explorerCard [data-move]");
+  if (exMove) { state.exPath = [...state.exPath, exMove.dataset.move]; renderExplorer(); return; }
+  const exBack = e.target.closest("#explorerCard [data-ex]");
+  if (exBack) { state.exPath = state.exPath.slice(0, +exBack.dataset.ex); renderExplorer(); return; }
+  const exCol = e.target.closest("[data-excolor]");
+  if (exCol) { if (state.exColor !== exCol.dataset.excolor) { state.exColor = exCol.dataset.excolor; state.exPath = []; renderExplorer(); } return; }
+  if (e.target.closest("#exFullscreen")) { setExplorerFull(!state.exFull); return; }
+
+  const goto = e.target.closest("[data-goto]");
+  if (goto) { state.tab = goto.dataset.goto; renderReport(); window.scrollTo({ top: $(".toolbar-row").offsetTop - 10, behavior: "smooth" }); return; }
+  const sq = e.target.closest("#twinBoard [data-sq]");
+  if (sq) { twinClick(sq.dataset.sq); return; }
+  const tn = e.target.closest("[data-twin-new]");
+  if (tn) {
+    const v = tn.dataset.twinNew;
+    newTwinGame(v === "r" ? (Math.random() < 0.5 ? "w" : "b") : v);
+    renderTwin();
+    return;
+  }
+  if (e.target.closest("#twinUndo") && state.twin && !state.twin.thinking) {
+    const t = state.twin;
+    t.chess.undo();
+    if (t.chess.turn() !== t.userColor) t.chess.undo();
+    t.selected = null; t.info = null;
+    t.inBook = true; t.bookMoves = Math.min(t.bookMoves, t.chess.history().length);
+    renderTwin();
+    if (t.chess.turn() !== t.userColor) setTimeout(twinPlay, 300);
+    return;
+  }
+  const chip = e.target.closest("[data-user]");
+  if (chip) { go(chip.dataset.user); return; }
+  const link = e.target.closest("[data-go]");
+  if (link && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go(link.dataset.go); return; }
+  const home = e.target.closest("[data-home]");
+  if (home) { e.preventDefault(); history.pushState({}, "", "/"); route(); }
+});
+$("#periodSel").addEventListener("change", async (e) => {
+  state.period = e.target.value;
+  state.gamesPage = 0;
+  state.twin = null;
+  if (archivesForPeriod().some((u) => !state.months.has(u))) {
+    const token = ++state.loadToken;
+    show("loading");
+    try { await ensureGames(token); } catch (err) { showError("Something went wrong", err.message); return; }
+    if (token !== state.loadToken) return;
+    show("report");
+  }
+  renderReport();
+});
+$("#classSel").addEventListener("change", (e) => { state.tclass = e.target.value; state.gamesPage = 0; state.twin = null; renderReport(); });
+$("#ratedSel").addEventListener("change", (e) => { state.rated = e.target.value; state.gamesPage = 0; renderReport(); });
+$("#tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  state.tab = b.dataset.tab;
+  if (state.exFull) setExplorerFull(false);
+  renderReport();
+});
+window.addEventListener("popstate", route);
+/** Full screen = the explorer fills the window; also asks the browser for real full screen where allowed. */
+function setExplorerFull(on) {
+  state.exFull = on;
+  document.body.classList.toggle("no-scroll", on);
+  const card = $("#explorerCard");
+  if (card) card.classList.toggle("fs", on);
+  if (on && document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  renderExplorer();
+}
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && state.exFull) setExplorerFull(false); });
+document.addEventListener("keydown", (e) => {
+  if (!$("#explorerCard") || state.tab !== "openings" || /input|select|textarea/i.test(e.target.tagName)) return;
+  if (e.key === "Escape" && state.exFull) { setExplorerFull(false); return; }
+  if (e.key === "ArrowLeft" && state.exPath.length) { state.exPath = state.exPath.slice(0, -1); renderExplorer(); e.preventDefault(); }
+  if (e.key === "ArrowRight") { const btn = $("#explorerCard .board-controls [data-move]"); if (btn) { btn.click(); e.preventDefault(); } }
+});
+
+renderRecent();
+route();

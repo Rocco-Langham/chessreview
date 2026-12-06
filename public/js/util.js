@@ -1,0 +1,87 @@
+/* ChessReview — Shared helpers (formatting, W/D/L maths) and the API client. */
+"use strict";
+
+// =====================================================================
+// Helpers
+// =====================================================================
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+const fmt = (n) => (n == null || Number.isNaN(n) ? "—" : Math.round(n).toLocaleString());
+const fmt1 = (n) => (n == null || Number.isNaN(n) ? "—" : (Math.round(n * 10) / 10).toFixed(1));
+const sum = (arr, f = (x) => x) => arr.reduce((a, x) => a + f(x), 0);
+const avg = (arr, f = (x) => x) => (arr.length ? sum(arr, f) / arr.length : null);
+const DAY = 86400000;
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const CLASSES = ["bullet", "blitz", "rapid", "daily"];
+const CLASS_META = {
+  bullet: { label: "Bullet", color: "#e6b33c" },
+  blitz: { label: "Blitz", color: "#d9584a" },
+  rapid: { label: "Rapid", color: "#81b64c" },
+  daily: { label: "Daily", color: "#5b9bd5" },
+};
+
+const fmtDate = (d, withYear = true) => `${d.getDate()} ${MONTHS[d.getMonth()]}${withYear ? " " + d.getFullYear() : ""}`;
+const fmtTime = (d) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const hh = (h) => `${String(h).padStart(2, "0")}:00`;
+function timeAgo(ts) {
+  const s = Math.max(0, (Date.now() - ts) / 1000);
+  const units = [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]];
+  for (const [u, n] of units) if (s >= n) { const v = Math.floor(s / n); return `${v} ${u}${v > 1 ? "s" : ""} ago`; }
+  return "just now";
+}
+function wdl(list) {
+  const r = { w: 0, d: 0, l: 0, n: list.length };
+  for (const g of list) r[g.outcome[0]]++;
+  r.score = r.n ? ((r.w + r.d / 2) / r.n) * 100 : null;
+  return r;
+}
+function wdlBar(r, cls = "") {
+  if (!r.n) return `<div class="wdl ${cls}"></div>`;
+  return `<div class="wdl ${cls}" data-tip="${r.w} won · ${r.d} drawn · ${r.l} lost"><div class="w" style="width:${(r.w / r.n) * 100}%"></div><div class="d" style="width:${(r.d / r.n) * 100}%"></div><div class="l" style="width:${(r.l / r.n) * 100}%"></div></div>`;
+}
+const scoreClass = (s) => (s == null ? "" : s >= 55 ? "win" : s <= 45 ? "loss" : "");
+const scoreTxt = (r) => (r.n ? `<b class="${scoreClass(r.score)}">${Math.round(r.score)}%</b>` : "—");
+function groupBy(list, key) {
+  const m = new Map();
+  for (const x of list) {
+    const k = typeof key === "function" ? key(x) : x[key];
+    if (k == null) continue;
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(x);
+  }
+  return m;
+}
+function confidence(n) {
+  if (n >= 30) return `<span class="conf strong">${n} games</span>`;
+  return `<span class="conf">${n} games${n < 10 ? " · small sample" : ""}</span>`;
+}
+/** Format SAN plies as "1.e4 e5 2.Nf3", starting at ply index `from`. */
+function fmtLine(plies, from = 0) {
+  const out = [];
+  plies.forEach((p, i) => {
+    const idx = from + i;
+    const n = Math.floor(idx / 2) + 1;
+    if (idx % 2 === 0) out.push(`${n}.${p}`);
+    else out.push(i === 0 ? `${n}…${p}` : p);
+  });
+  return out.join(" ");
+}
+
+// =====================================================================
+// API
+// =====================================================================
+async function api(path) {
+  const res = await fetch("/api/" + path);
+  let data = null;
+  try { data = await res.json(); } catch { /* ignore */ }
+  if (!res.ok) {
+    const err = new Error((data && (data.error || data.message)) || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}

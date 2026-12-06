@@ -1,0 +1,179 @@
+/* ChessReview — Screens, routing, recent players, landing page and loading games. */
+"use strict";
+
+// =====================================================================
+// Views / routing
+// =====================================================================
+function show(id) {
+  for (const s of ["landing", "loading", "error", "report"]) $("#" + s).classList.toggle("hidden", s !== id);
+  window.scrollTo({ top: 0 });
+}
+function setLoading(text, progress) {
+  $("#loadingText").textContent = text;
+  $("#progressBar").style.width = `${Math.round((progress || 0) * 100)}%`;
+}
+function showError(title, text) {
+  $("#errorTitle").textContent = title;
+  $("#errorText").textContent = text;
+  show("error");
+}
+function userFromLocation() {
+  const m = location.pathname.match(/^\/u\/([^/]+)/);
+  if (m) return decodeURIComponent(m[1]);
+  return new URLSearchParams(location.search).get("u");
+}
+function go(username) {
+  username = (username || "").trim().replace(/^@/, "");
+  const urlMatch = username.match(/chess\.com\/(?:member|stats\/[a-z]+\/[a-z]+)\/([A-Za-z0-9_-]+)/i);
+  if (urlMatch) username = urlMatch[1];
+  if (!/^[A-Za-z0-9_-]{2,30}$/.test(username)) { alert("That doesn't look like a chess.com username."); return; }
+  history.pushState({}, "", `/u/${encodeURIComponent(username.toLowerCase())}`);
+  route();
+}
+function route() {
+  const u = userFromLocation();
+  if (u) loadUser(u.toLowerCase());
+  else { document.title = "ChessReview — chess.com account reviews"; renderRecent(); renderLanding(); show("landing"); }
+}
+
+// ---------------- landing page ----------------
+const FEATURED = ["hikaru", "magnuscarlsen", "gothamchess", "danielnaroditsky"];
+let landingDone = false;
+function renderLanding() {
+  // decorative board: a Ruy Lopez with "next move" arrows
+  const { chess, moves } = window.ChessUI.playLine(["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"]);
+  $("#heroBoard").innerHTML = window.ChessUI.renderBoard({
+    fen: chess.fen(),
+    lastMove: moves[moves.length - 1],
+    arrows: [
+      { from: "b5", to: "a4", color: "#81b64c", width: 0.2, label: "64%" },
+      { from: "b5", to: "c6", color: "#e6b33c", width: 0.14, label: "29%" },
+      { from: "e1", to: "g1", color: "#5b9bd5", width: 0.14, label: "7%" },
+    ],
+    id: "hb",
+  });
+  if (landingDone) return;
+  landingDone = true;
+  $("#playerCards").innerHTML = FEATURED.map((u) => `<button class="player-card" data-user="${u}" id="pc-${u}"><div class="pc-top"><div class="avatar sm">♟</div><div><div class="pc-name">${u}</div><div class="muted small">Loading…</div></div></div><div class="pc-ratings"></div></button>`).join("");
+  for (const u of FEATURED) {
+    Promise.all([api(`player/${u}`), api(`player/${u}/stats`).catch(() => ({}))]).then(([p, s]) => {
+      const el = $("#pc-" + u);
+      if (!el) return;
+      const r = (k) => s[k] && s[k].last ? s[k].last.rating : "—";
+      el.innerHTML = `<div class="pc-top">${p.avatar ? `<img class="avatar sm" src="${esc(p.avatar)}" alt="">` : `<div class="avatar sm">♟</div>`}
+        <div><div class="pc-name">${p.title ? `<span class="title-badge">${esc(p.title)}</span> ` : ""}${esc(p.username)}</div><div class="muted small">${esc(p.name || "")}</div></div></div>
+        <div class="pc-ratings">
+          <span style="--c:${CLASS_META.bullet.color}">Bullet <b>${r("chess_bullet")}</b></span>
+          <span style="--c:${CLASS_META.blitz.color}">Blitz <b>${r("chess_blitz")}</b></span>
+          <span style="--c:${CLASS_META.rapid.color}">Rapid <b>${r("chess_rapid")}</b></span>
+        </div><div class="pc-cta">Review →</div>`;
+    }).catch(() => {});
+  }
+}
+function getRecent() {
+  try { return JSON.parse(localStorage.getItem("cr_recent") || "[]"); } catch { return []; }
+}
+function addRecent(p) {
+  const list = getRecent().filter((r) => r.username.toLowerCase() !== p.username.toLowerCase());
+  list.unshift({ username: p.username });
+  localStorage.setItem("cr_recent", JSON.stringify(list.slice(0, 6)));
+}
+function renderRecent() {
+  const list = getRecent();
+  $("#recentChips").innerHTML = list.map((r) => `<button class="chip" data-user="${esc(r.username)}">${esc(r.username)}</button>`).join("");
+  $("#recentMenu .dd-menu").innerHTML = list.length
+    ? list.map((r) => `<button data-user="${esc(r.username)}">${esc(r.username)}</button>`).join("")
+    : `<div class="dd-empty">No recent players yet</div>`;
+}
+
+// =====================================================================
+// Loading
+// =====================================================================
+async function loadUser(user) {
+  const token = ++state.loadToken;
+  if (state.user !== user) {
+    Object.assign(state, { user, profile: null, stats: null, archives: [], months: new Map(), tab: "overview", gamesPage: 0, gamesQuery: "", gamesResult: "all", openSel: null, exPath: [], openLine: null, twin: null });
+  }
+  show("loading");
+  setLoading(`Looking up ${user}…`, 0.02);
+  try {
+    if (!state.profile) {
+      const [profile, stats, archives] = await Promise.all([
+        api(`player/${user}`),
+        api(`player/${user}/stats`).catch(() => ({})),
+        api(`player/${user}/games/archives`).catch(() => ({ archives: [] })),
+      ]);
+      if (token !== state.loadToken) return;
+      state.profile = profile;
+      state.stats = stats;
+      state.archives = (archives.archives || []).slice();
+      addRecent(profile);
+      renderRecent();
+      document.title = `${profile.username} — ChessReview`;
+      if (profile.country) {
+        const code = profile.country.split("/").pop();
+        api(`country/${code}`).then((c) => { state.profile.countryName = c.name; if (token === state.loadToken) renderProfile(); }).catch(() => {});
+      }
+    }
+    await ensureGames(token);
+    if (token !== state.loadToken) return;
+    renderReport();
+    show("report");
+  } catch (err) {
+    if (token !== state.loadToken) return;
+    if (err.status === 404) showError("Player not found", `There's no chess.com account called "${user}".`);
+    else showError("Something went wrong", err.message || "Could not load this player.");
+  }
+}
+
+function archivesForPeriod() {
+  if (state.period === "all") return state.archives;
+  const n = Number(state.period);
+  const now = new Date();
+  const cutoff = new Date(now.getFullYear(), now.getMonth() - n, 1);
+  const cutKey = cutoff.getFullYear() * 100 + cutoff.getMonth() + 1;
+  return state.archives.filter((u) => {
+    const m = u.match(/(\d{4})\/(\d{2})$/);
+    return m && +m[1] * 100 + +m[2] >= cutKey;
+  });
+}
+
+async function ensureGames(token) {
+  const needed = archivesForPeriod().filter((u) => !state.months.has(u));
+  if (!needed.length) return;
+  let done = 0;
+  const total = needed.length;
+  setLoading(`Fetching ${total} month${total > 1 ? "s" : ""} of games…`, 0.05);
+  const queue = needed.slice().reverse();
+  const worker = async () => {
+    while (queue.length) {
+      if (token !== state.loadToken) return;
+      const url = queue.shift();
+      try {
+        const data = await api(url.split("/pub/")[1]);
+        const games = [];
+        for (const g of data.games || []) { const n = normaliseGame(g, state.user); if (n) games.push(n); }
+        state.months.set(url, games);
+      } catch (err) {
+        if (err.status === 404) state.months.set(url, []);
+        else throw err;
+      }
+      done++;
+      if (token === state.loadToken) setLoading(`Fetched ${done} of ${total} month${total > 1 ? "s" : ""}…`, 0.05 + (done / total) * 0.95);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+}
+
+function filteredGames() {
+  const list = [];
+  for (const u of archivesForPeriod()) { const g = state.months.get(u); if (g) list.push(...g); }
+  let since = 0;
+  if (state.period !== "all") {
+    const now = new Date();
+    since = new Date(now.getFullYear(), now.getMonth() - Number(state.period), now.getDate()).getTime();
+  }
+  return list
+    .filter((g) => g.end >= since && (state.tclass === "all" || g.timeClass === state.tclass) && (state.rated === "all" || g.rated))
+    .sort((a, b) => a.end - b.end);
+}
