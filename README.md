@@ -13,7 +13,7 @@ Then open http://localhost:5180. You need Node 18 or newer. The only package is 
 
 ## What it shows
 
-- **Profile:** avatar, title, country, games played today (with wins, draws and losses), current and best rating for each time control, puzzles, FIDE
+- **Profile:** avatar, title, country, games played today (with wins, draws and losses, and how much their rating has gone up or down, updating live every minute), current and best rating for each time control, puzzles, FIDE
 - **Overview:** games, score, performance, accuracy, a rating chart for each time control, a summary and results by colour and time control
 - **Openings:** their repertoire as White and Black. Click an opening to see its variations, most common lines, accuracy, average length, trend, how they lose it, and recent games. Each opening and line is shown on a chessboard you can step through. The move explorer has a board with arrows for their three most common next moves.
 - **How to beat them:** a plan built from their games. It shows the first move they handle worst when you have White, and your best reply to their usual first move when you have Black. It also gives tips on time control, colour, clock pressure, endgames, tilt, time of day and draws, each with how many games it's based on.
@@ -31,7 +31,7 @@ You can share any review by its link, for example `/u/hikaru`.
 
 `server.js` is a small Node server with no dependencies. It serves `public/` and proxies `/api/*` to `https://api.chess.com/pub/*`. The proxy is needed because chess.com's Cloudflare blocks browser-style requests to the API. The server also:
 
-- caches responses: finished months are kept for 30 days and saved to `data/cache/` so they survive restarts, the current month and profiles for 5 minutes
+- caches responses: finished months are kept for 30 days and saved to `data/cache/` so they survive restarts, the current month for 45 seconds, profiles for 5 minutes
 - if chess.com fails, serves the last copy it has instead of an error
 - sends at most 3 requests to chess.com at a time, and no more than about 8 a second
 - limits each visitor to a burst of 150 lookups that reach chess.com, then 2 a second (cached lookups don't count). Change this with `RATE_BURST` and `RATE_PER_SEC`

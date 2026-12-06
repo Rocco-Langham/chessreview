@@ -152,6 +152,7 @@ async function loadUser(user) {
     if (token !== state.loadToken) return;
     renderReport();
     show("report");
+    startLive();
     if (linked.game && !state.viewer) openGame(linked.game);
     if (linked.vs && state.tab === "compare" && (!state.h2h || state.h2h.user !== linked.vs)) loadCompare(linked.vs);
   } catch (err) {

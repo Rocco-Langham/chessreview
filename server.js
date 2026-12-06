@@ -42,7 +42,7 @@ function isFinishedMonth(apiPath) {
 
 function ttlFor(apiPath) {
   if (isFinishedMonth(apiPath)) return 30 * 24 * 60 * 60_000;
-  if (/games\/\d{4}\/\d{2}$/.test(apiPath)) return 5 * 60_000; // current month
+  if (/games\/\d{4}\/\d{2}$/.test(apiPath)) return 45_000; // current month: short, so "games today" stays live
   if (apiPath.startsWith("country/")) return 7 * 24 * 60 * 60_000;
   return 5 * 60_000;
 }

@@ -24,16 +24,9 @@ function renderProfile() {
     ratings.push(`<div class="rating" style="--c:${col}"><div class="label">${label}</div><div class="value">${st.last.rating}</div><div class="sub">best ${st.best ? st.best.rating : "—"}</div></div>`);
   };
   add("chess_bullet", "Bullet"); add("chess_blitz", "Blitz"); add("chess_rapid", "Rapid"); add("chess_daily", "Daily");
-  // games finished today (local time), whatever the filters say
-  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
-  const today = [];
-  for (const list of state.months.values()) for (const g of list) if (g.end >= midnight.getTime()) today.push(g);
-  if (state.months.size) {
-    const t = wdl(today);
-    const byClass = CLASSES.map((c) => [c, today.filter((g) => g.timeClass === c).length]).filter(([, n]) => n);
-    const tip = today.length ? byClass.map(([c, n]) => `${CLASS_META[c].label}: ${n}`).join(" · ") : "No games yet today";
-    ratings.unshift(`<div class="rating rating-today" data-tip="${esc(tip)}"><div class="label">Games today</div><div class="value">${today.length}</div><div class="sub">${today.length ? `<span class="win">${t.w}W</span> · ${t.d}D · <span class="loss">${t.l}L</span>` : "none yet"}</div></div>`);
-  }
+  // games finished today (live — see today.js)
+  const todayTile = todayTileHtml();
+  if (todayTile) ratings.unshift(todayTile);
   if (s.tactics && s.tactics.highest) ratings.push(`<div class="rating"><div class="label">Puzzles</div><div class="value">${s.tactics.highest.rating}</div><div class="sub">highest</div></div>`);
   if (s.fide) ratings.push(`<div class="rating"><div class="label">FIDE</div><div class="value">${s.fide}</div><div class="sub">&nbsp;</div></div>`);
 
