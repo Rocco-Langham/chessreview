@@ -12,6 +12,7 @@
   <header class="topbar">
     <a class="brand" href="/" data-home><span class="brand-mark">♞</span>ChessReview</a>
     <div class="top-right">
+      <button class="btn btn-ghost me-top" id="meTop" hidden title="My review"></button>
       <div class="dropdown" id="recentMenu">
         <button class="btn btn-ghost dd-btn">Recent ▾</button>
         <div class="dd-menu right"></div>
@@ -27,6 +28,7 @@
     <section id="landing" class="landing">
       <div class="hero">
         <div class="hero-text">
+          <div id="meCard" hidden></div>
           <span class="eyebrow-pill">♞ Free · No sign-up · Any chess.com account</span>
           <h1>Scout any chess.com player before you play them</h1>
           <p class="lead">Ratings, openings, habits, a plan to beat them — and a <span class="hl">twin</span> you can practise against.</p>
@@ -94,6 +96,7 @@
         <nav class="tabs" id="tabs">
           <button data-tab="overview" class="on">Overview</button>
           <button data-tab="openings">Openings</button>
+          <button data-tab="improve" class="tab-improve" hidden>📈 How you can improve</button>
           <button data-tab="plan">How to beat them</button>
           <button data-tab="style">Style</button>
           <button data-tab="games">Games</button>
@@ -136,12 +139,14 @@
   <script defer src="/js/games.js"></script>
   <script defer src="/js/state.js"></script>
   <script defer src="/js/router.js"></script>
+  <script defer src="/js/me.js"></script>
   <script defer src="/js/today.js"></script>
   <script defer src="/js/analysis.js"></script>
   <script defer src="/js/charts.js"></script>
   <script defer src="/js/views/report.js"></script>
   <script defer src="/js/views/openings.js"></script>
   <script defer src="/js/views/plan.js"></script>
+  <script defer src="/js/views/improve.js"></script>
   <script defer src="/js/views/twin.js"></script>
   <script defer src="/js/views/style.js"></script>
   <script defer src="/js/views/games.js"></script>

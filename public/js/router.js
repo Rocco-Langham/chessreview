@@ -24,7 +24,7 @@ function userFromLocation() {
 }
 // ---------------- shareable links ----------------
 // /u/hikaru?tab=openings&period=12&tc=blitz&rated=all&vs=someone&game=<chess.com game url>
-const TABS = ["overview", "openings", "plan", "style", "games", "compare", "twin"];
+const TABS = ["overview", "openings", "improve", "plan", "style", "games", "compare", "twin"];
 const DEFAULTS = { tab: "overview", period: "3", tclass: "all", rated: "rated" };
 function applyUrlParams() {
   const q = new URLSearchParams(location.search);
@@ -65,7 +65,7 @@ function route() {
   if (state.twinFull) setTwinFull(false);
   const u = userFromLocation();
   if (u) loadUser(u.toLowerCase());
-  else { document.title = "ChessReview — chess.com account reviews"; renderRecent(); renderLanding(); show("landing"); }
+  else { document.title = "ChessReview — chess.com account reviews"; renderRecent(); renderLanding(); renderMe(); show("landing"); }
 }
 
 // ---------------- landing page ----------------

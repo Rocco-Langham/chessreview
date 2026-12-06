@@ -37,6 +37,7 @@ function renderProfile() {
         ${p.title ? `<span class="title-badge">${esc(p.title)}</span>` : ""}
         <h2>${esc(p.username)}</h2>
         ${online ? `<span class="tag online">● online</span>` : ""}
+        ${isMe() ? `<span class="tag me-tag">★ You</span>` : ""}
         ${closed ? `<span class="tag closed">account closed</span>` : ""}
       </div>
       <div class="profile-meta">${meta.join(" · ")}</div>
@@ -50,6 +51,7 @@ function renderProfile() {
           <a href="https://www.chess.com/games/archive/${encodeURIComponent(p.username)}" target="_blank" rel="noopener">Game archive on chess.com ↗</a>
           <button id="copyLink" title="Includes the tab and filters you're looking at">Copy link to this review</button>
           <button id="refreshData">Reload latest games</button>
+          ${isMe() ? `<button data-me-set="0">✕ This isn't me</button>` : `<button data-me-set="1">⭐ This is me</button>`}
         </div>
       </div>
     </div>
@@ -63,6 +65,7 @@ function renderProfile() {
 
 function renderReport() {
   renderProfile();
+  renderMe();
   $("#periodSel").value = state.period;
   $("#classSel").value = state.tclass;
   $("#ratedSel").value = state.rated;
@@ -77,7 +80,7 @@ function renderTab() {
   let html = "";
   if (!state.archives.length) html = `<div class="notice">This player hasn't played any games yet.</div>`;
   else if (!games.length) html = `<div class="notice">No games match these filters. Try a longer period or another time control.</div>`;
-  if (games.length) html += { overview: tabOverview, openings: tabOpenings, plan: tabPlan, twin: tabTwin, style: tabStyle, games: tabGames, compare: tabCompare }[state.tab](a);
+  if (games.length) html += { overview: tabOverview, openings: tabOpenings, plan: tabPlan, twin: tabTwin, style: tabStyle, games: tabGames, compare: tabCompare, improve: tabImprove }[state.tab](a);
   $("#tabBody").innerHTML = html;
   after.forEach((f) => f());
   after.length = 0;
