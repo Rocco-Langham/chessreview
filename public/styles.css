@@ -478,8 +478,8 @@ select:hover, select:focus { border-color: var(--accent); outline: none; }
   border-left: 1px solid transparent; border-right: 1px solid transparent; border-bottom: 1px solid transparent; }
 
 /* profile: hero-style gradient name + glow behind avatar */
-.profile { position: relative; overflow: hidden; border-radius: 16px; }
-.profile::before { content: ""; position: absolute; width: 260px; height: 260px; left: -80px; top: -110px; background: radial-gradient(circle, rgba(129,182,76,.25), transparent 70%); pointer-events: none; }
+.profile { position: relative; overflow: visible; border-radius: 16px; z-index: 5; }
+.profile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(260px circle at 50px 20px, rgba(129,182,76,.25), transparent 70%); pointer-events: none; }
 .profile > * { position: relative; }
 .profile-name h2 { background: linear-gradient(90deg, #c6e39a, #e6b33c 70%); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 24px; }
 
