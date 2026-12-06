@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChessReview — chess.com account reviews</title>
+  <meta name="description" content="Type any chess.com username and get a full review: ratings, openings, habits and a plan to beat them." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" data-home><span class="brand-mark">♞</span>ChessReview</a>
+    <div class="top-right">
+      <div class="dropdown" id="recentMenu">
+        <button class="btn btn-ghost dd-btn">Recent ▾</button>
+        <div class="dd-menu right"></div>
+      </div>
+      <form class="search search-small" id="topSearch" autocomplete="off">
+        <input name="u" type="search" placeholder="Search username" aria-label="chess.com username" />
+      </form>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- Landing -->
+    <section id="landing" class="landing">
+      <div class="hero">
+        <div class="hero-text">
+          <span class="eyebrow-pill">♞ Free · No sign-up · Any chess.com account</span>
+          <h1>Scout any chess.com player before you play them</h1>
+          <p class="lead">Ratings, openings, habits, a plan to beat them — and a <span class="hl">twin</span> you can practise against.</p>
+          <form class="search search-big" id="heroSearch" autocomplete="off">
+            <input name="u" type="search" placeholder="Enter a chess.com username" aria-label="chess.com username" autofocus />
+            <button type="submit">Review →</button>
+          </form>
+          <div class="chips chips-left" id="recentChips"></div>
+          <div class="hero-stats">
+            <div><b>♟</b><span>Real chessboards</span></div>
+            <div><b>%</b><span>Odds of their next move</span></div>
+            <div><b>♞</b><span>A twin that plays like them</span></div>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-board-wrap">
+            <div id="heroBoard"></div>
+            <div class="float-card fc-1"><span class="label-eyebrow">Most likely next move</span><b class="mono">4.Ba4 <em>64%</em></b></div>
+            <div class="float-card fc-2"><span class="label-eyebrow">Weakness found</span><b>Scores 44% in long games</b></div>
+            <div class="float-card fc-3"><span class="label-eyebrow">Twin says</span><b class="mono">Played 3.Bb5 in 41 of 52 games</b></div>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="section-title">Try a famous player</h2>
+      <div class="player-cards" id="playerCards"></div>
+
+      <h2 class="section-title">Everything in one review</h2>
+      <div class="feature-grid">
+        <div class="feature" style="--c: var(--blue)"><div class="f-icon">📈</div><h3>Ratings &amp; form</h3><p>Rating history for every time control, peaks, streaks, accuracy and a quick summary of how they're playing right now.</p></div>
+        <div class="feature" style="--c: var(--accent)"><div class="f-icon">♟</div><h3>Opening explorer</h3><p>Their full repertoire on a real board. Step through lines and see the odds of every move they play.</p></div>
+        <div class="feature" style="--c: var(--loss)"><div class="f-icon">🎯</div><h3>How to beat them</h3><p>The first move they handle worst, the reply that troubles them, and tips on clock, endgames, tilt and timing.</p></div>
+        <div class="feature" style="--c: var(--gold)"><div class="f-icon">♞</div><h3>Play their twin</h3><p>Practise against a clone that plays their real opening moves, then hands over to an engine at their level.</p></div>
+        <div class="feature" style="--c: var(--purple)"><div class="f-icon">🕒</div><h3>Style &amp; habits</h3><p>When they play, how they win and lose, how they react after a loss, and who their rivals are.</p></div>
+        <div class="feature" style="--c: #4fb8a8"><div class="f-icon">📜</div><h3>Every game</h3><p>Search all their games by opponent or opening, with results, accuracy and links back to chess.com.</p></div>
+      </div>
+
+      <h2 class="section-title">How it works</h2>
+      <div class="steps">
+        <div class="step"><span class="step-n" style="--c: var(--accent)">1</span><div><h3>Type a username</h3><p>Any public chess.com account — yours, a friend's, or your next opponent's.</p></div></div>
+        <div class="step"><span class="step-n" style="--c: var(--blue)">2</span><div><h3>We read their games</h3><p>Pulled live from chess.com's public data. Pick a period and time control to focus it.</p></div></div>
+        <div class="step"><span class="step-n" style="--c: var(--gold)">3</span><div><h3>Prepare &amp; practise</h3><p>Learn their openings and weak spots, then play their twin until you're ready.</p></div></div>
+      </div>
+    </section>
+
+    <!-- Loading -->
+    <section id="loading" class="loading hidden">
+      <div class="spinner">♞</div>
+      <p id="loadingText" class="muted">Loading…</p>
+      <div class="progress"><div id="progressBar"></div></div>
+    </section>
+
+    <!-- Error -->
+    <section id="error" class="error hidden">
+      <h2 id="errorTitle">Player not found</h2>
+      <p id="errorText" class="muted"></p>
+      <a href="/" class="btn" data-home>Back to search</a>
+    </section>
+
+    <!-- Report -->
+    <section id="report" class="report hidden">
+      <div class="profile" id="profile"></div>
+
+      <div class="toolbar-row">
+        <nav class="tabs" id="tabs">
+          <button data-tab="overview" class="on">Overview</button>
+          <button data-tab="openings">Openings</button>
+          <button data-tab="plan">How to beat them</button>
+          <button data-tab="style">Style</button>
+          <button data-tab="games">Games</button>
+        </nav>
+        <div class="filters">
+          <select id="periodSel" aria-label="Period">
+            <option value="1">Last month</option>
+            <option value="3" selected>Last 3 months</option>
+            <option value="6">Last 6 months</option>
+            <option value="12">Last year</option>
+            <option value="all">All time</option>
+          </select>
+          <select id="classSel" aria-label="Time control">
+            <option value="all">All time controls</option>
+            <option value="bullet">Bullet</option>
+            <option value="blitz">Blitz</option>
+            <option value="rapid">Rapid</option>
+            <option value="daily">Daily</option>
+          </select>
+          <select id="ratedSel" aria-label="Rated games">
+            <option value="rated">Rated only</option>
+            <option value="all">Rated + casual</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="tabBody"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Data from chess.com's <a href="https://www.chess.com/news/view/published-data-api" target="_blank" rel="noopener">public API</a>. Not affiliated with chess.com. Standard chess only.
+  </footer>
+
+  <div class="tooltip hidden" id="tooltip"></div>
+  <script type="module">import { Chess } from "/vendor/chess.js"; window.Chess = Chess;</script>
+  <script defer src="/board.js"></script>
+  <script defer src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# ChessReview ♞
+
+Type in any chess.com username and get a full review of the account, built live from chess.com's public API.
+
+## Run it
+
+```bash
+npm install
+npm start
+```
+
+Then open http://localhost:5180. You need Node 18 or newer. The only package is [chess.js](https://github.com/jhlywa/chess.js), which handles the rules of chess.
+
+## What it shows
+
+- **Profile:** avatar, title, country, current and best rating for each time control, puzzles, FIDE
+- **Overview:** games, score, performance, accuracy, a rating chart for each time control, a summary and results by colour and time control
+- **Openings:** their repertoire as White and Black. Click an opening to see its variations, most common lines, accuracy, average length, trend, how they lose it, and recent games. Each opening and line is shown on a chessboard you can step through. The move explorer has a board with arrows for their three most common next moves.
+- **How to beat them:** a plan built from their games. It shows the first move they handle worst when you have White, and your best reply to their usual first move when you have Black. It also gives tips on time control, colour, clock pressure, endgames, tilt, time of day and draws, each with how many games it's based on.
+- **Play twin:** play against a clone of the player. While the position matches one from their games, the twin picks each move as often as they really played it, and tells you so ("played Nf6 in 32 of 179 games"). Once the game leaves their games, a built-in engine takes over, tuned to roughly their rating. You can play as White, Black or a random colour, and undo moves.
+- **Style:** activity heatmap, score by hour, results against weaker and stronger players, how they win, lose and draw, momentum after wins and losses, game length, and their most played opponents
+- **Games:** every game, searchable, with a link to it on chess.com
+
+Use the filters (period, time control, rated) to focus every tab. For example, set the time control you'll actually play them in before reading the game plan.
+
+You can share any review by its link, for example `/u/hikaru`.
+
+## How it works
+
+`server.js` is a small Node server with no dependencies. It serves `public/` and proxies `/api/*` to `https://api.chess.com/pub/*`. The proxy is needed because chess.com's Cloudflare blocks browser-style requests to the API. The server also:
+
+- caches responses (finished months for 24 hours, everything else for 5 minutes)
+- sends at most 3 requests to chess.com at a time, and retries when it is rate limited
+- only allows the read-only endpoints the app uses
+
+Only standard chess games are analysed. Variants such as 960, bughouse and crazyhouse are skipped.
