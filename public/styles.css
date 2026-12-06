@@ -655,3 +655,4 @@ tr.click:hover td { background: rgba(129,182,76,.06); }
 .viewer-overlay { z-index: 90; }
 .drag-ghost { z-index: 100; }
 #twinFullscreen { white-space: nowrap; flex-shrink: 0; }
+.rating-today { --c: var(--accent); }
