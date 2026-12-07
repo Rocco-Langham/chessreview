@@ -709,3 +709,20 @@ tr.click:hover td { background: rgba(129,182,76,.06); }
 
 /* rating graph: time control + range buttons */
 .chart-ctrls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+/* Stockfish review */
+.vboard-wrap { position: relative; }
+.sq-badge { position: absolute; transform: translate(-60%, -40%); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.5); z-index: 3; pointer-events: none; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
+.sf-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 10px; color: #fff; font-weight: 800; font-size: 11px; margin-right: 8px; vertical-align: middle; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
+.sf-sum { width: 100%; font-size: 13px; border-collapse: collapse; }
+.sf-sum th, .sf-sum td { padding: 4px 6px; }
+.sf-sum th { font-weight: 600; color: var(--muted); }
+.sf-sum tr.acc td { font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 7px; }
+.sf-sum .dot { display: inline-block; }
+@media (max-width: 560px) { .sq-badge { width: 20px; height: 20px; font-size: 10px; } }
+
+/* brilliant-move scan */
+.bs-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.bs-tile { background: var(--surface2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.bs-tile b { font-size: 20px; margin-right: 4px; }
+@media (max-width: 560px) { .bs-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -22,6 +22,7 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon",
+  ".wasm": "application/wasm",
 };
 
 // ---------- cache ----------
@@ -190,13 +191,17 @@ async function handleApi(req, res, apiPath) {
 
 const VENDOR = {
   "/vendor/chess.js": path.join(__dirname, "node_modules", "chess.js", "dist", "esm", "chess.js"),
+  // Stockfish (lite, single-threaded: needs no special headers). The .js finds the .wasm next to it.
+  "/vendor/stockfish.js": path.join(__dirname, "node_modules", "stockfish", "bin", "stockfish-19-lite-single.js"),
+  "/vendor/stockfish.wasm": path.join(__dirname, "node_modules", "stockfish", "bin", "stockfish-19-lite-single.wasm"),
 };
 
 function serveStatic(req, res, urlPath) {
   if (VENDOR[urlPath]) {
     return fs.readFile(VENDOR[urlPath], (err, data) => {
-      if (err) return send(res, 500, "Run `npm install` first (chess.js is missing).", "text/plain");
-      send(res, 200, data, MIME[".js"]);
+      if (err) return send(res, 500, "Run `npm install` first (a library is missing).", "text/plain");
+      const wasm = urlPath.endsWith(".wasm");
+      send(res, 200, data, MIME[wasm ? ".wasm" : ".js"], wasm ? { "Cache-Control": "public, max-age=604800" } : {});
     });
   }
   let rel = decodeURIComponent(urlPath);

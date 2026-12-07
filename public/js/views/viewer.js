@@ -1,7 +1,7 @@
-/* ChessReview — Game viewer: replay any game on the board, with clocks and a quick mistake check. */
+/* ChessReview — Game viewer: replay any game on the board, with clocks and a Stockfish review. */
 "use strict";
 
-// state.viewer = { game, white, black, moves, fens, clocks, spent, ply, evals, best, analysing, progress, token }
+// state.viewer = { game, white, black, moves, fens, clocks, spent, ply, review, analysing, progress, token }
 
 function findGame(url) {
   for (const list of state.months.values()) for (const g of list) if (g.url === url) return g;
@@ -22,7 +22,7 @@ function fmtClock(sec) {
   return `${m}:${String(Math.floor(s)).padStart(2, "0")}`;
 }
 
-async function openGame(url) {
+async function openGame(url, startPly) {
   const game = findGame(url);
   if (!game || !game.archive) { window.open(url, "_blank", "noopener"); return; }
   const token = {};
@@ -34,6 +34,7 @@ async function openGame(url) {
     if (state.viewer?.token !== token) return;
     if (!raw) throw new Error("Couldn't find this game on chess.com.");
     setupViewer(raw.pgn, raw.white, raw.black, raw.time_control);
+    if (startPly != null) state.viewer.ply = Math.min(startPly, state.viewer.moves.length);
   } catch (err) {
     if (state.viewer?.token !== token) return;
     state.viewer.loading = false;
@@ -80,9 +81,10 @@ function setupViewer(pgn, white, black, timeControl, givenClocks) {
     clocks,
     spent,
     ply: moves.length,
-    evals: null,
-    best: null,
+    review: null,
+    analysing: false,
   });
+  setTimeout(startReview, 0);
 }
 
 function closeViewer() {
@@ -109,70 +111,83 @@ function viewerGoto(ply) {
   if (on) on.scrollIntoView({ block: "nearest" });
 }
 
-// ---------- quick mistake check ----------
-const CLASSES_OF_MISTAKE = [
-  { min: 300, sym: "??", label: "Blunder", cls: "blunder" },
-  { min: 150, sym: "?", label: "Mistake", cls: "mistake" },
-  { min: 80, sym: "?!", label: "Inaccuracy", cls: "inacc" },
-];
+// ---------- Stockfish review ----------
+const BAD_LABELS = new Set(["inaccuracy", "mistake", "miss", "blunder"]);
 const capEval = (s) => Math.max(-1000, Math.min(1000, s));
 
-function runCheck() {
+async function startReview() {
   const v = state.viewer;
-  if (!v || v.analysing || !v.fens) return;
-  v.analysing = true;
-  v.evals = new Array(v.fens.length).fill(null);
-  v.best = new Array(v.fens.length).fill(null);
-  v.progress = 0;
+  if (!v || !v.fens || v.analysing || v.review) return;
   const token = v.token;
-  let i = 0;
-  const step = () => {
-    if (state.viewer?.token !== token) return;
-    const t0 = performance.now();
-    while (i < v.fens.length && performance.now() - t0 < 40) {
-      const r = window.ChessUI.analysePosition(v.fens[i], 2);
-      v.evals[i] = r.score;
-      v.best[i] = r.best;
-      i++;
-    }
-    v.progress = i / v.fens.length;
-    if (i < v.fens.length) { renderViewer(); setTimeout(step, 0); return; }
+  const url = v.game.local ? null : v.game.url;
+  v.analysing = true;
+  v.progress = 0;
+  v.reviewError = null;
+  const cached = await getCachedReview(url);
+  if (state.viewer?.token !== token) return;
+  if (cached && cached.labels && cached.labels.length === v.moves.length) {
+    v.review = cached;
     v.analysing = false;
     renderViewer();
-  };
+    return;
+  }
   renderViewer();
-  setTimeout(step, 30);
+  try {
+    const r = await reviewGame(v.fens, v.moves, {
+      stop: () => state.viewer?.token !== token,
+      onProgress: (done, total) => {
+        v.progress = done / total;
+        const bar = $("#viewer .sf-progress > div");
+        if (bar) bar.style.width = `${Math.round(v.progress * 100)}%`;
+      },
+    });
+    if (!r || state.viewer?.token !== token) return;
+    v.review = r;
+    putCachedReview(url, r);
+  } catch {
+    if (state.viewer?.token !== token) return;
+    v.reviewError = "Stockfish couldn't start in this browser.";
+  }
+  v.analysing = false;
+  renderViewer();
 }
 
-/** Classify move i (from fens[i] to fens[i+1]) using the evals. */
-function judgeMove(v, i) {
-  if (!v.evals || v.evals[i] == null || v.evals[i + 1] == null) return null;
-  const white = i % 2 === 0 ? v.fens[0].split(" ")[1] === "w" : v.fens[0].split(" ")[1] !== "w";
-  const before = capEval(v.evals[i]), after = capEval(v.evals[i + 1]);
-  const drop = white ? before - after : after - before;
-  const mover = white ? before : -before;
-  if (mover > 700 && (white ? after : -after) > 400) return null; // still clearly winning
-  if (mover < -700) return null; // already lost
-  const best = v.best[i];
-  if (best && best === v.moves[i].san) return null;
-  const c = CLASSES_OF_MISTAKE.find((k) => drop >= k.min);
-  return c ? { ...c, drop, best } : null;
+/** The label for move i, with the engine's move when this one wasn't it. */
+function moveLabel(v, i) {
+  if (!v.review || !v.review.labels[i]) return null;
+  const key = v.review.labels[i];
+  const best = v.review.best[i];
+  return { key, ...LABELS[key], best: best && best !== v.moves[i].san ? best : null };
+}
+
+/** Estimated accuracy (0–100) from how much winning chance each move gave away. */
+function sideAccuracy(v, side) {
+  const r = v.review;
+  if (!r) return null;
+  const acc = [];
+  v.moves.forEach((m, i) => {
+    if ((m.color === "w") !== (side === "white")) return;
+    const a = winPct(m.color === "w" ? r.evals[i] : -r.evals[i]), b = winPct(m.color === "w" ? r.evals[i + 1] : -r.evals[i + 1]);
+    acc.push(Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, a - b)) - 3.1669)));
+  });
+  return acc.length ? avg(acc, (x) => x) : null;
 }
 
 function evalGraph(v) {
   const W = 600, H = 90;
-  const n = v.evals.length;
+  const evals = v.review.evals;
+  const n = evals.length;
   const y = (s) => {
     if (s == null) return H / 2;
     const t = Math.tanh(capEval(s) / 400);
     return H / 2 - t * (H / 2 - 4);
   };
   const x = (i) => (n > 1 ? (i / (n - 1)) * W : 0);
-  const pts = v.evals.map((s, i) => `${x(i).toFixed(1)},${y(s).toFixed(1)}`);
+  const pts = evals.map((s, i) => `${x(i).toFixed(1)},${y(s).toFixed(1)}`);
   const area = `M0,${H} L${pts.join(" L")} L${W},${H} Z`;
   const marks = v.moves.map((m, i) => {
-    const j = judgeMove(v, i);
-    return j && j.cls !== "inacc" ? `<circle cx="${x(i + 1)}" cy="${y(v.evals[i + 1])}" r="3.5" class="g-${j.cls}"/>` : "";
+    const k = v.review.labels[i];
+    return ["brilliant", "great", "mistake", "miss", "blunder"].includes(k) ? `<circle cx="${x(i + 1)}" cy="${y(evals[i + 1])}" r="4" fill="${LABELS[k].color}" stroke="#111" stroke-width="1"/>` : "";
   }).join("");
   return `<svg class="eval-graph" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-graph>
     <rect width="${W}" height="${H}" fill="#2a2824"/>
@@ -207,9 +222,9 @@ function renderViewer() {
   const chess = new window.Chess(v.fens[v.ply]);
   const check = chess.inCheck() ? window.ChessUI.kingSquare(chess, chess.turn()) : null;
   const arrows = [];
-  if (v.best && v.ply < v.moves.length) {
-    const j = judgeMove(v, v.ply);
-    if (j && j.best) {
+  if (v.review && v.ply < v.moves.length) {
+    const j = moveLabel(v, v.ply);
+    if (j && j.best && BAD_LABELS.has(j.key)) {
       try { const mv = new window.Chess(v.fens[v.ply]).move(j.best); arrows.push({ from: mv.from, to: mv.to, color: "#5b9bd5", width: 0.16, label: "best" }); } catch { /* ignore */ }
     }
   }
@@ -230,23 +245,35 @@ function renderViewer() {
   // move list with judgements
   const whiteFirst = v.fens[0].split(" ")[1] === "w";
   let list = "";
-  let counts = { white: {}, black: {} };
+  const counts = { white: {}, black: {} };
   v.moves.forEach((m, i) => {
     const side = (i % 2 === 0) === whiteFirst ? "white" : "black";
-    const j = judgeMove(v, i);
-    if (j) counts[side][j.cls] = (counts[side][j.cls] || 0) + 1;
+    const j = moveLabel(v, i);
+    if (j) counts[side][j.key] = (counts[side][j.key] || 0) + 1;
+    const mark = j && (j.key === "brilliant" || j.key === "great" || BAD_LABELS.has(j.key));
     if (i % 2 === 0) list += `<span class="mvno">${Math.floor(i / 2) + 1}.</span>`;
     const t = v.spent[i] != null ? `<span class="vt">${v.spent[i] >= 60 ? Math.round(v.spent[i] / 60) + "m" : v.spent[i].toFixed(v.spent[i] < 10 ? 1 : 0) + "s"}</span>` : "";
-    list += `<button class="vmv ${i === v.ply - 1 ? "on" : ""} ${j ? j.cls : ""}" data-vply="${i + 1}" ${j ? `data-tip="${j.label}${j.best ? ` — better was ${esc(j.best)}` : ""}"` : ""}>${esc(m.san)}${j ? `<sup>${j.sym}</sup>` : ""}${t}</button>`;
+    list += `<button class="vmv ${i === v.ply - 1 ? "on" : ""}" data-vply="${i + 1}" ${j ? `data-tip="${j.name}${j.best ? ` — best was ${esc(j.best)}` : ""}"` : ""}>${esc(m.san)}${mark ? `<sup style="color:${j.color}">${j.sym}</sup>` : ""}${t}</button>`;
   });
-  const summary = (side) => {
-    const c = counts[side];
-    return `<div class="vsum"><span class="dot ${side}"></span><b>${esc(v[side].username)}</b>
-      <span class="j blunder">${plural(c.blunder || 0, "blunder")}</span><span class="j mistake">${plural(c.mistake || 0, "mistake")}</span><span class="j inacc">${plural(c.inacc || 0, "inaccuracy", "inaccuracies")}</span></div>`;
-  };
-  const moments = v.evals && !v.analysing
-    ? v.moves.map((m, i) => ({ i, j: judgeMove(v, i) })).filter((x) => x.j && x.j.cls !== "inacc").sort((a, b) => b.j.drop - a.j.drop).slice(0, 5)
+  // chess.com's own accuracy when the game has one; otherwise our estimate
+  const ccAcc = !g.local && g.myAcc != null && g.oppAcc != null;
+  const accW = ccAcc ? (g.color === "white" ? g.myAcc : g.oppAcc) : sideAccuracy(v, "white");
+  const accB = ccAcc ? (g.color === "black" ? g.myAcc : g.oppAcc) : sideAccuracy(v, "black");
+  const summary = v.review ? `<table class="sf-sum">
+      <thead><tr><th></th><th class="num"><span class="dot white"></span> ${esc(v.white.username)}</th><th class="num"><span class="dot black"></span> ${esc(v.black.username)}</th></tr></thead>
+      <tbody><tr class="acc"><td>Accuracy <span class="muted small">${ccAcc ? "(chess.com)" : "(estimate)"}</span></td><td class="num">${accW != null ? fmt1(accW) : "—"}</td><td class="num">${accB != null ? fmt1(accB) : "—"}</td></tr>
+      ${LABEL_ORDER.map((k) => `<tr><td><span class="sf-badge" style="background:${LABELS[k].color}">${LABELS[k].sym}</span>${LABELS[k].name}</td><td class="num">${counts.white[k] || 0}</td><td class="num">${counts.black[k] || 0}</td></tr>`).join("")}</tbody></table>` : "";
+  const moments = v.review
+    ? v.moves.map((m, i) => ({ i, j: moveLabel(v, i) })).filter((x) => x.j && ["brilliant", "great", "mistake", "miss", "blunder"].includes(x.j.key)).slice(0, 12)
     : [];
+  // badge on the square the last move landed on
+  let badge = "";
+  const lj = v.ply > 0 ? moveLabel(v, v.ply - 1) : null;
+  if (lj && last) {
+    const f = "abcdefgh".indexOf(last.to[0]), r = +last.to[1];
+    const col = orient === "w" ? f : 7 - f, row = orient === "w" ? 8 - r : r - 1;
+    badge = `<span class="sq-badge" style="left:${(col + 1) * 12.5}%;top:${row * 12.5}%;background:${lj.color}" title="${lj.name}">${lj.sym}</span>`;
+  }
 
   const resultTxt = g.outcome === "ongoing" ? "Unfinished" : g.outcome === "win" ? `${esc(v[g.color].username)} won` : g.outcome === "loss" ? `${esc(v[g.color === "white" ? "black" : "white"].username)} won` : "Draw";
 
@@ -273,7 +300,7 @@ function renderViewer() {
       <div class="viewer-body">
         <div class="viewer-board">
           ${bar(top)}
-          ${window.ChessUI.renderBoard({ fen: v.fens[v.ply], orientation: orient, lastMove: last, check, arrows, id: "vBoard" })}
+          <div class="vboard-wrap">${window.ChessUI.renderBoard({ fen: v.fens[v.ply], orientation: orient, lastMove: last, check, arrows, id: "vBoard" })}${badge}</div>
           ${bar(bottom)}
           <div class="board-controls">
             <button data-vply="0" title="Start">⏮</button><button data-vply="${v.ply - 1}" title="Back (←)">◀</button>
@@ -281,15 +308,15 @@ function renderViewer() {
           </div>
         </div>
         <div class="viewer-side">
-          ${v.evals && !v.analysing ? `
-            <div class="label-eyebrow">Quick check</div>
+          ${v.review ? `
+            <div class="label-eyebrow">Stockfish review${lj ? ` · <span style="color:${lj.color};text-transform:none;letter-spacing:0">${esc(v.moves[v.ply - 1].san)} is ${lj.key === "excellent" || lj.key === "inaccuracy" ? "an" : "a"} ${lj.name.toLowerCase()} move${lj.best && lj.key !== "brilliant" && lj.key !== "great" ? ` · best was ${esc(lj.best)}` : ""}</span>` : ""}</div>
             ${evalGraph(v)}
-            ${summary("white")}${summary("black")}
-            ${moments.length ? `<div class="label-eyebrow" style="margin-top:12px">Key moments</div><ul class="list moments">${moments.map(({ i, j }) => `<li data-vply="${i}"><span class="j ${j.cls}">${j.sym}</span> <span class="mono">${Math.floor(i / 2) + 1}${i % 2 === 0 ? "." : "…"}${esc(v.moves[i].san)}</span> <span class="muted small">${j.label.toLowerCase()}${j.best ? ` · better was <b class="mono">${esc(j.best)}</b>` : ""}</span></li>`).join("")}</ul>` : `<p class="muted small">No big mistakes found.</p>`}
-            <p class="muted small" style="margin:10px 0 0">Built-in engine at low depth — a rough guide, not Stockfish.</p>`
+            ${summary}
+            ${moments.length ? `<div class="label-eyebrow" style="margin-top:12px">Key moments</div><ul class="list moments">${moments.map(({ i, j }) => `<li data-vply="${i + 1}"><span class="sf-badge" style="background:${j.color}">${j.sym}</span> <span class="mono">${Math.floor(i / 2) + 1}${i % 2 === 0 ? "." : "…"}${esc(v.moves[i].san)}</span> <span class="muted small">${j.name.toLowerCase()}${j.best && BAD_LABELS.has(j.key) ? ` · best was <b class="mono">${esc(j.best)}</b>` : ""}</span></li>`).join("")}</ul>` : ""}
+            <p class="muted small" style="margin:10px 0 0">Our own Stockfish labels. Close to chess.com's Game Review, but not identical.</p>`
           : v.analysing
-            ? `<div class="label-eyebrow">Checking for mistakes…</div><div class="progress" style="margin:10px 0 16px;width:100%"><div style="width:${Math.round(v.progress * 100)}%"></div></div>`
-            : `<button class="btn btn-play" data-vcheck>🔍 Check for mistakes</button><p class="muted small">Runs a quick engine pass over every move, then marks blunders (??), mistakes (?) and inaccuracies (?!) and shows the better move.</p>`}
+            ? `<div class="label-eyebrow">Stockfish is reviewing the game…</div><div class="progress sf-progress" style="margin:10px 0 6px;width:100%"><div style="width:${Math.round((v.progress || 0) * 100)}%"></div></div><p class="muted small" style="margin:0 0 12px">Finds brilliant and great moves, best moves, and mistakes. You can keep stepping through the game.</p>`
+            : `<p class="muted small">${esc(v.reviewError || "")}</p>`}
           <div class="label-eyebrow" style="margin-top:14px">Moves <span class="muted" style="text-transform:none;letter-spacing:0">· small numbers are time spent</span></div>
           <div class="vmoves mono">${list}</div>
         </div>
@@ -306,13 +333,12 @@ function renderViewer() {
 // ---------- events ----------
 document.addEventListener("click", (e) => {
   const open = e.target.closest("[data-view-game]");
-  if (open && !e.target.closest("a") && !$("#viewer")) { e.preventDefault(); openGame(open.dataset.viewGame); return; }
+  if (open && !e.target.closest("a") && !$("#viewer")) { e.preventDefault(); openGame(open.dataset.viewGame, open.dataset.vstart != null ? +open.dataset.vstart : undefined); return; }
   if (!$("#viewer")) return;
   if (e.target.closest("[data-vclose]") || e.target.id === "viewer") { closeViewer(); return; }
   if (e.target.closest("#viewer [data-go]")) { closeViewer(); return; } // let the router handle it
   const p = e.target.closest("#viewer [data-vply]");
   if (p) { viewerGoto(+p.dataset.vply); return; }
-  if (e.target.closest("[data-vcheck]")) { runCheck(); return; }
   const cp = e.target.closest("#viewer [data-vcopy]");
   if (cp && state.viewer) copyText(cp, cp.dataset.vcopy === "pgn" ? state.viewer.pgn : location.origin + location.pathname + location.search);
 });

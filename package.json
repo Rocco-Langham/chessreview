@@ -11,6 +11,7 @@
     "node": ">=18"
   },
   "dependencies": {
-    "chess.js": "^1.4.0"
+    "chess.js": "^1.4.0",
+    "stockfish": "^19.0.1"
   }
 }

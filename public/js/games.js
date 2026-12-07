@@ -107,21 +107,25 @@ function idb() {
   if (!idbPromise) {
     idbPromise = new Promise((resolve) => {
       if (!window.indexedDB) return resolve(null);
-      const req = indexedDB.open("chessreview", 1);
-      req.onupgradeneeded = () => req.result.createObjectStore("months");
+      const req = indexedDB.open("chessreview", 2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("months")) db.createObjectStore("months");
+        if (!db.objectStoreNames.contains("analysis")) db.createObjectStore("analysis"); // Stockfish reviews
+      };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => resolve(null);
     });
   }
   return idbPromise;
 }
-async function idbDo(mode, fn) {
+async function idbDo(mode, fn, store = "months") {
   const db = await idb();
   if (!db) return null;
   return new Promise((resolve) => {
     try {
-      const tx = db.transaction("months", mode);
-      const req = fn(tx.objectStore("months"));
+      const tx = db.transaction(store, mode);
+      const req = fn(tx.objectStore(store));
       tx.oncomplete = () => resolve(req ? req.result : null);
       tx.onerror = tx.onabort = () => resolve(null);
     } catch { resolve(null); }

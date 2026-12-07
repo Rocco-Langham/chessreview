@@ -136,6 +136,8 @@ function tabOverview(a) {
       ${lineChart(series, { empty: emptyMsg })}
     </div>
 
+    <div class="card" id="brilliantCard">${brilliantCardHtml()}</div>
+
     <div class="grid g2">
       <div class="card"><h3>Summary</h3>${insights.length ? `<ul class="list">${insights.map((t) => `<li>${t}</li>`).join("")}</ul>` : `<div class="empty">Not enough games for insights.</div>`}</div>
       <div class="card"><h3>Results</h3>
