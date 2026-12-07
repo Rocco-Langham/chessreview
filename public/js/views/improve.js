@@ -137,7 +137,7 @@ function buildImprove(a) {
     key: "blunders", icon: "💥", cost: bad.length * 0.3, n: acc.length,
     title: "Cut out the big blunders",
     text: `${pct(bad.length, acc.length)}% of your reviewed games (${bad.length}) had accuracy under 60%, and you scored ${r(wdl(bad).score)}% in them.`,
-    todo: [`Use a "blunder check" before every move: is anything of mine hanging after this?`, `Open your worst games below and run "Check for mistakes" to see where they went wrong.`],
+    todo: [`Use a "blunder check" before every move: is anything of mine hanging after this?`, `Open your worst games below: Stockfish marks where they went wrong.`],
   });
   if (a.avgAcc != null && acc.length >= 20 && bad.length / acc.length < 0.05) strengths.push(`Steady accuracy: only ${pct(bad.length, acc.length)}% of reviewed games under 60%.`);
 
@@ -201,7 +201,7 @@ function tabImprove(a) {
     <div class="grid g2" style="margin-top:16px">
       <div class="card"><h3>✅ Keep doing this</h3>${plan.strengths.length ? `<ul class="list">${plan.strengths.map((s) => `<li>${s}</li>`).join("")}</ul>` : `<div class="empty">Play more games to find your strengths.</div>`}</div>
       <div class="card"><h3>🔍 Review these losses</h3>
-        ${plan.review.length ? `<p class="muted small" style="margin-top:-4px">Your ${plan.review[0].myAcc != null ? "least accurate" : "most surprising"} losses. Open one and press "Check for mistakes".</p>
+        ${plan.review.length ? `<p class="muted small" style="margin-top:-4px">Your ${plan.review[0].myAcc != null ? "least accurate" : "most surprising"} losses. Open one to see Stockfish's review of every move.</p>
         <ul class="list">${plan.review.map((g) => `<li class="game-li" data-view-game="${esc(g.url)}">
           <span class="dot ${g.color}"></span>
           <span class="ell">vs ${esc(g.oppName)} <span class="muted small">${g.oppRating}</span></span>
