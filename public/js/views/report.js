@@ -26,6 +26,17 @@ function renderProfile() {
   add("chess_bullet", "Bullet"); add("chess_blitz", "Blitz"); add("chess_rapid", "Rapid"); add("chess_daily", "Daily");
   // games finished today (live — see today.js)
   const todayTile = todayTileHtml();
+  // all-time rated game count, from chess.com's records for each time control
+  const recs = Object.entries(s).filter(([k, v]) => k.startsWith("chess") && v && v.record).map(([k, v]) => {
+    const r = v.record, n = (r.win || 0) + (r.loss || 0) + (r.draw || 0);
+    const label = CLASS_META[k.replace("chess_", "")]?.label || k.replace("chess960_", "Chess960 ").replace("_", " ");
+    return { label, n, w: r.win || 0, d: r.draw || 0, l: r.loss || 0 };
+  }).filter((r) => r.n);
+  if (recs.length) {
+    const tot = { n: sum(recs, (r) => r.n), w: sum(recs, (r) => r.w), d: sum(recs, (r) => r.d), l: sum(recs, (r) => r.l) };
+    const tip = recs.sort((x, y) => y.n - x.n).map((r) => `${r.label}: ${r.n.toLocaleString()}`).join("\n") + "\n\nRated games, all time";
+    ratings.unshift(`<div class="rating rating-total" data-tip="${esc(tip)}"><div class="label">Games played</div><div class="value">${tot.n.toLocaleString()}</div><div class="sub"><span class="win">${tot.w.toLocaleString()}W</span> · ${tot.d.toLocaleString()}D · <span class="loss">${tot.l.toLocaleString()}L</span></div></div>`);
+  }
   if (todayTile) ratings.unshift(todayTile);
   if (s.tactics && s.tactics.highest) ratings.push(`<div class="rating"><div class="label">Puzzles</div><div class="value">${s.tactics.highest.rating}</div><div class="sub">highest</div></div>`);
   if (s.fide) ratings.push(`<div class="rating"><div class="label">FIDE</div><div class="value">${s.fide}</div><div class="sub">&nbsp;</div></div>`);
