@@ -706,3 +706,6 @@ tr.click:hover td { background: rgba(129,182,76,.06); }
   .topbar .search-small { width: 110px; }
   .top-right { gap: 6px; }
 }
+
+/* rating graph: time control + range buttons */
+.chart-ctrls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }

@@ -15,6 +15,7 @@ const state = {
   rated: "rated",
   tab: "overview",
   chartClass: null,
+  chartRange: "all", // rating graph: 1d, 7d, 30d or all
   gamesPage: 0,
   gamesQuery: "",
   gamesResult: "all",

@@ -96,11 +96,16 @@ function tabOverview(a) {
   const classes = a.ratingChange.slice().sort((x, y) => y.n - x.n).map((rc) => rc.c);
   let cc = state.tclass !== "all" ? state.tclass : state.chartClass;
   if (!classes.includes(cc)) cc = classes[0];
-  const rc = a.ratingChange.find((r) => r.c === cc);
-  const series = cc && {
-    color: CLASS_META[cc].color,
-    points: a.games.filter((g) => g.timeClass === cc && g.rated).map((g) => ({ x: g.end, y: g.myRating, label: `${g.outcome} vs ${g.oppName}` })),
-  };
+  // range buttons on the graph: the last day, week or month of the selected period
+  const ranges = [["1d", "1 day", DAY], ["7d", "7 days", 7 * DAY], ...(state.period !== "1" ? [["30d", "30 days", 30 * DAY]] : []), ["all", "All", 0]];
+  const range = ranges.find((r) => r[0] === state.chartRange) || ranges[ranges.length - 1];
+  const since = range[2] ? Date.now() - range[2] : 0;
+  const allPts = cc ? a.games.filter((g) => g.timeClass === cc && g.rated).map((g) => ({ x: g.end, y: g.myRating, label: `${g.outcome} vs ${g.oppName}` })) : [];
+  const pts = allPts.filter((p) => p.x >= since);
+  let rc = a.ratingChange.find((r) => r.c === cc);
+  if (rc && range[2]) rc = pts.length ? { from: pts[0].y, to: pts[pts.length - 1].y, peak: Math.max(...pts.map((p) => p.y)) } : null;
+  const series = cc && { color: CLASS_META[cc].color, points: pts };
+  const emptyMsg = range[2] && allPts.length ? `No rated ${CLASS_META[cc].label.toLowerCase()} games in the last ${range[1]}.` : undefined;
   const streak = a.currentStreak;
   return `
     <div class="card stats">
@@ -112,9 +117,12 @@ function tabOverview(a) {
 
     <div class="card">
       <div class="row-head"><h3>Rating${rc ? ` <span class="muted">${rc.from} → ${rc.to} · peak ${rc.peak}</span>` : ""}</h3>
-        ${state.tclass === "all" && classes.length > 1 ? `<div class="seg" id="chartClassSeg">${classes.map((c) => `<button data-v="${c}" class="${c === cc ? "on" : ""}">${CLASS_META[c].label}</button>`).join("")}</div>` : ""}
+        <div class="chart-ctrls">
+          ${state.tclass === "all" && classes.length > 1 ? `<div class="seg" id="chartClassSeg">${classes.map((c) => `<button data-v="${c}" class="${c === cc ? "on" : ""}">${CLASS_META[c].label}</button>`).join("")}</div>` : ""}
+          <div class="seg" id="chartRangeSeg">${ranges.map(([k, label]) => `<button data-v="${k}" class="${k === range[0] ? "on" : ""}">${label}</button>`).join("")}</div>
+        </div>
       </div>
-      ${lineChart(series)}
+      ${lineChart(series, { empty: emptyMsg })}
     </div>
 
     <div class="grid g2">

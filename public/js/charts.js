@@ -14,8 +14,8 @@ function niceStep(range, target) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-function lineChart(s, { height = 240 } = {}) {
-  if (!s || !s.points.length) return `<div class="empty">No rated games in this selection.</div>`;
+function lineChart(s, { height = 240, empty } = {}) {
+  if (!s || !s.points.length) return `<div class="empty">${empty || "No rated games in this selection."}</div>`;
   const pts = s.points;
   const W = 900, H = height, L = 42, R = 10, T = 10, B = 26;
   let x0 = pts[0].x, x1 = pts[pts.length - 1].x;
@@ -31,7 +31,8 @@ function lineChart(s, { height = 240 } = {}) {
   const span = x1 - x0;
   for (let i = 0; i <= 5; i++) {
     const t = x0 + (span * i) / 5, d = new Date(t);
-    const label = span > 400 * DAY ? `${MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` : fmtDate(d, false);
+    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const label = span > 400 * DAY ? `${MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` : span <= 1.5 * DAY ? time : span <= 8 * DAY ? `${DAYS[(d.getDay() + 6) % 7]} ${time}` : fmtDate(d, false);
     grid += `<text x="${sx(t)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === 5 ? "end" : "middle"}">${label}</text>`;
   }
   const d = pts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join("");
@@ -51,7 +52,8 @@ function lineChart(s, { height = 240 } = {}) {
       const p = pts[lo];
       guide.setAttribute("x1", sx(p.x)); guide.setAttribute("x2", sx(p.x)); guide.setAttribute("opacity", 1);
       dot.setAttribute("cx", sx(p.x)); dot.setAttribute("cy", sy(p.y)); dot.setAttribute("r", 4);
-      tip.innerHTML = `${fmtDate(new Date(p.x))} · <b>${p.y}</b> ${esc(p.label || "")}`;
+      const pd = new Date(p.x);
+      tip.innerHTML = `${fmtDate(pd)}${span <= 8 * DAY ? ` ${String(pd.getHours()).padStart(2, "0")}:${String(pd.getMinutes()).padStart(2, "0")}` : ""} · <b>${p.y}</b> ${esc(p.label || "")}`;
       tip.classList.remove("hidden");
       placeTip(e);
     });

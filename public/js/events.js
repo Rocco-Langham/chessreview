@@ -6,6 +6,7 @@
 // =====================================================================
 function bindTab() {
   $$("#chartClassSeg button").forEach((b) => (b.onclick = () => { state.chartClass = b.dataset.v; renderTab(); }));
+  $$("#chartRangeSeg button").forEach((b) => (b.onclick = () => { state.chartRange = b.dataset.v; renderTab(); }));
   $$("#openColorSeg button").forEach((b) => (b.onclick = () => { state.openColor = b.dataset.v; state.exColor = b.dataset.v; state.openSel = null; state.openLine = null; state.exPath = []; state.exSel = null; renderTab(); }));
   $$("tr[data-open]").forEach((tr) => (tr.onclick = (e) => {
     const exp = e.target.closest("[data-expand]");
