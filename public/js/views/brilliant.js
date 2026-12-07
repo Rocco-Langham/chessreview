@@ -89,6 +89,46 @@ function brilliantCardHtml() {
 function renderBrilliantCard() {
   const el = $("#brilliantCard");
   if (el) el.innerHTML = brilliantCardHtml();
+  renderBrilliantTile();
+}
+
+/** Tile in the profile box: their brilliant moves in the games reviewed so far. */
+function brilliantTileHtml() {
+  const b = bscanState();
+  const c = LABELS.brilliant.color;
+  if (!b || !b.scanned.length) {
+    return `<div class="rating rating-brilliant" style="--c:${c}" data-tip="Stockfish looks for brilliant moves in their recent games">
+      <div class="label">Brilliant !!</div><div class="value">${b && b.running ? "…" : "—"}</div>
+      <div class="sub">${b && b.running ? `scanning ${b.done}/${b.total}` : `<button class="link-btn" data-bscan>scan games</button>`}</div></div>`;
+  }
+  const n = sum(b.scanned, (x) => x.labels.filter((l, i) => l === "brilliant" && (i % 2 === 0) === (x.color === "white")).length);
+  return `<div class="rating rating-brilliant" style="--c:${c}" data-tip="Brilliant moves found by Stockfish in their ${b.scanned.length} most recent reviewed games (current filters). See the Brilliant moves card on the Overview tab.">
+    <div class="label">Brilliant !!</div><div class="value">${n}</div>
+    <div class="sub">${b.running ? `scanning ${b.done}/${b.total}` : `in ${b.scanned.length} game${b.scanned.length === 1 ? "" : "s"}`}</div></div>`;
+}
+
+function renderBrilliantTile() {
+  const el = $("#profile .rating-brilliant");
+  if (el) el.outerHTML = brilliantTileHtml();
+}
+
+/** On load: count from games Stockfish already reviewed (saved in the browser), without running it. */
+let bscanRestoring = null;
+async function restoreBrilliantFromCache() {
+  const key = bscanKey();
+  if (bscanState() || bscanRestoring === key || !state.user) return;
+  bscanRestoring = key;
+  const recent = filteredGames().slice().reverse().slice(0, BSCAN_STEP);
+  const reviews = await Promise.all(recent.map((g) => getCachedReview(g.url)));
+  if (bscanKey() !== key || bscanState()) return;
+  const scanned = [];
+  recent.forEach((g, i) => {
+    const r = reviews[i];
+    if (r && r.labels && r.sans) scanned.push({ url: g.url, end: g.end, opp: g.oppName, oppRating: g.oppRating, outcome: g.outcome, color: g.color, labels: r.labels, moves: r.sans });
+  });
+  if (!scanned.length) return;
+  state.bscan = { user: state.user, key, scanned, done: 0, total: 0 };
+  renderBrilliantCard();
 }
 
 document.addEventListener("click", (e) => {
