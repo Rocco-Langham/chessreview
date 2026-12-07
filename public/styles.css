@@ -721,11 +721,6 @@ tr.click:hover td { background: rgba(129,182,76,.06); }
 .sf-sum .dot { display: inline-block; }
 @media (max-width: 560px) { .sq-badge { width: 20px; height: 20px; font-size: 10px; } }
 
-/* brilliant-move scan */
-.bs-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0 4px; }
-.bs-tile { background: var(--surface2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.bs-tile b { font-size: 20px; margin-right: 4px; }
-@media (max-width: 560px) { .bs-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- cooler outlines: a slowly turning teal → sky → indigo → violet ring with a soft glow ---------- */
 @property --ring { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
@@ -739,9 +734,8 @@ tr.click:hover td { background: rgba(129,182,76,.06); }
 .profile { box-shadow: 0 0 0 1px rgba(56,189,248,.05), 0 14px 40px -18px rgba(56,189,248,.5), 0 6px 30px -18px rgba(192,132,252,.45); }
 @media (prefers-reduced-motion: reduce) { #tabBody .card, .player-card, .feature, .step, .profile { animation: none !important; } }
 
-/* ---------- profile tiles: game-mode arrows + brilliant count ---------- */
+/* ---------- profile tiles: game-mode arrows ---------- */
 .mode-flick { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; vertical-align: 1px; }
 .mode-flick button { background: var(--surface2); border: 1px solid var(--line); color: var(--text); width: 16px; height: 16px; border-radius: 4px; font-size: 12px; line-height: 1; padding: 0; cursor: pointer; display: inline-grid; place-items: center; }
 .mode-flick button:hover { border-color: var(--c, var(--accent)); color: var(--c, var(--accent)); }
 .mode-name { font-size: 11px; min-width: 38px; text-align: center; color: var(--c, var(--muted)); }
-.link-btn { background: none; border: 0; padding: 0; color: var(--c, var(--accent)); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }

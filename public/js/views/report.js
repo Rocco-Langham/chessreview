@@ -38,7 +38,6 @@ function renderProfile() {
     ratings.unshift(`<div class="rating rating-total" data-tip="${esc(tip)}"><div class="label">Games played</div><div class="value">${tot.n.toLocaleString()}</div><div class="sub"><span class="win">${tot.w.toLocaleString()}W</span> · ${tot.d.toLocaleString()}D · <span class="loss">${tot.l.toLocaleString()}L</span></div></div>`);
   }
   if (todayTile) ratings.unshift(todayTile);
-  ratings.splice(todayTile ? 2 : 1, 0, brilliantTileHtml());
   if (s.tactics && s.tactics.highest) ratings.push(`<div class="rating"><div class="label">Puzzles</div><div class="value">${s.tactics.highest.rating}</div><div class="sub">highest</div></div>`);
   if (s.fide) ratings.push(`<div class="rating"><div class="label">FIDE</div><div class="value">${s.fide}</div><div class="sub">&nbsp;</div></div>`);
 
@@ -86,8 +85,6 @@ function renderReport() {
 }
 
 function renderTab() {
-  renderBrilliantTile();
-  restoreBrilliantFromCache();
   const games = filteredGames();
   const a = analyse(games);
   after.length = 0;
@@ -138,8 +135,6 @@ function tabOverview(a) {
       </div>
       ${lineChart(series, { empty: emptyMsg })}
     </div>
-
-    <div class="card" id="brilliantCard">${brilliantCardHtml()}</div>
 
     <div class="grid g2">
       <div class="card"><h3>Summary</h3>${insights.length ? `<ul class="list">${insights.map((t) => `<li>${t}</li>`).join("")}</ul>` : `<div class="empty">Not enough games for insights.</div>`}</div>
