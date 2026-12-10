@@ -986,3 +986,74 @@ button.open-tile:hover { border-color: var(--line-strong); transform: translateY
 .rep-name .ellipsis { max-width: none; display: block; min-width: 0; flex: 1; }
 .open-list-card .table-wrap { overflow-x: hidden; }
 .rep-table tr.sub td:first-child { overflow: hidden; }
+
+/* =====================================================================
+   HOME PAGE — same shell as the review pages: sidebar panel + boxes
+   ===================================================================== */
+#landing:not(.hidden) { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; padding: 0; }
+.home-brand { display: flex; align-items: center; gap: 12px; padding: 0 4px 16px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.home-mark { width: 48px; height: 48px; border-radius: 14px; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 26px; flex-shrink: 0; }
+.home-brand-name { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.home-side #meCard { margin-top: 12px; }
+.home-side .me-card { flex-direction: column; align-items: stretch; gap: 12px; margin: 0; padding: 14px; background: var(--surface2); border: 0; box-shadow: none; border-radius: 14px; }
+.home-side .me-card > .avatar { display: none; }
+.home-side .me-text { display: flex; flex-direction: column; }
+.home-side .me-actions { margin: 0; flex-direction: column; align-items: stretch; }
+.home-side .me-actions .btn { text-align: center; }
+.home-recent:has(#recentChips:empty) { display: none; }
+.home-side .tabs .chip { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 500; color: var(--text); }
+.home-side .tabs .chip::before { content: "♟"; width: 18px; text-align: center; color: var(--muted); }
+.home-side .tabs .chip:hover { background: var(--surface2); }
+.home-steps { list-style: none; counter-reset: st; margin: 6px 0 0; padding: 0 4px; display: flex; flex-direction: column; gap: 14px; }
+.home-steps li { counter-increment: st; display: grid; grid-template-columns: 26px 1fr; column-gap: 10px; }
+.home-steps li::before { content: counter(st); grid-row: span 2; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--surface2); color: var(--text); }
+.home-steps b { font-size: 13.5px; }
+.home-steps span { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+.home-search h3 { font-size: 18px; margin-bottom: 4px; }
+.home-search > p { margin: 0; }
+.home-search .search-big { max-width: none; margin: 18px 0 0; box-shadow: none; border: 1px solid var(--line); background: var(--surface2); border-radius: 12px; }
+.home-search .search-big:focus-within { background: var(--surface); }
+.home-search .hero-stats { margin-top: 18px; gap: 28px; }
+.hero-stats b { background: var(--surface2); box-shadow: none; border: 0; }
+
+.home-demo { display: flex; flex-direction: column; }
+.home-demo .hero-board-wrap { max-width: 330px; width: 100%; margin: 12px auto 34px; }
+.home-demo .hero-board-wrap::before { display: none; }
+.home-demo .fc-1 { left: -36px; top: 4%; }
+.home-demo .fc-2 { right: -36px; top: 46%; }
+.home-demo .fc-3 { bottom: -26px; left: 4%; }
+.home-players { display: flex; flex-direction: column; }
+.home-players .player-cards { grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; grid-auto-rows: 1fr; }
+.home-players .player-card { background: var(--surface2); border: 1px solid transparent; box-shadow: none; border-radius: 14px; display: flex; flex-direction: column; }
+.home-players .player-card:hover { transform: none; border-color: var(--line-strong); box-shadow: none; }
+.home-players .pc-cta { margin-top: auto; padding-top: 12px; }
+.home-players .pc-top > div { min-width: 0; }
+.home-players .pc-name, .home-players .pc-top .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.home-sec { margin: 24px 0 14px; }
+.home-sec h3 { margin: 0; font-size: 18px; }
+.feature-grid { gap: 24px; }
+.feature-grid > .card { margin: 0 !important; padding: 22px; }
+
+@media (max-width: 1000px) {
+  #landing:not(.hidden) { grid-template-columns: minmax(0, 1fr); }
+  .home-side { order: 2; }
+  .home-side .tabs { flex-direction: column; background: none; padding: 0; }
+}
+@media (max-width: 820px) {
+  .home-demo .fc-1 { left: -8px; } .home-demo .fc-2 { right: -8px; }
+  .feature-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .home-search .hero-stats { gap: 14px; }
+  .home-players .player-cards, .feature-grid { grid-template-columns: 1fr; }
+  .home-demo .float-card { display: none; }
+  .home-demo .hero-board-wrap { margin-bottom: 8px; }
+}
+/* the home sidebar keeps its own order (the review sidebar reorders its items) */
+.home-side > *, .home-recent > * { order: 0 !important; }
+.home-side .side-label { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 18px; }
+/* on narrow screens the title row grows instead of overlapping the first box */
+@media (max-width: 1000px) { .toolbar-row { height: auto; min-height: 44px; flex-wrap: wrap; } }
+@media (max-width: 560px) { .page-title { font-size: 26px; line-height: 1.15; } }

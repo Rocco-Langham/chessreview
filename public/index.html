@@ -39,51 +39,65 @@
   <main id="app">
     <!-- Landing -->
     <section id="landing" class="landing">
-      <div class="hero">
-        <div class="hero-text">
-          <div id="meCard" hidden></div>
-          <span class="eyebrow-pill">♞ Free · No sign-up · Any chess.com account</span>
-          <h1>Scout any chess.com player before you play them</h1>
-          <p class="lead">Ratings, openings, habits, a plan to beat them — and a <span class="hl">twin</span> you can practise against.</p>
+      <aside class="side home-side">
+        <div class="home-brand">
+          <span class="home-mark">♞</span>
+          <div><div class="home-brand-name">ChessReview</div><div class="muted small">Free · No sign-up · Any chess.com account</div></div>
+        </div>
+        <div id="meCard" hidden></div>
+        <div class="home-recent"><div class="side-label">Recent</div><div class="tabs" id="recentChips"></div></div>
+        <div class="side-label">How it works</div>
+        <ol class="home-steps">
+          <li><b>Type a username</b><span>Any public chess.com account: yours, a friend's, or your next opponent's.</span></li>
+          <li><b>We read their games</b><span>Pulled live from chess.com's public data. Filter by period and time control.</span></li>
+          <li><b>Prepare &amp; practise</b><span>Learn their openings and weak spots, then play their twin until you're ready.</span></li>
+        </ol>
+      </aside>
+
+      <div class="report-main">
+        <div class="toolbar-row">
+          <h1 class="page-title">Scout any chess.com player</h1>
+        </div>
+
+        <div class="card home-search">
+          <h3>Who are you playing next?</h3>
+          <p class="muted">Ratings, openings, habits, a plan to beat them — and a <span class="hl">twin</span> you can practise against.</p>
           <form class="search search-big" id="heroSearch" autocomplete="off">
             <input name="u" type="search" placeholder="Enter a chess.com username" aria-label="chess.com username" autofocus />
             <button type="submit">Review →</button>
           </form>
-          <div class="chips chips-left" id="recentChips"></div>
           <div class="hero-stats">
             <div><b>♟</b><span>Real chessboards</span></div>
             <div><b>%</b><span>Odds of their next move</span></div>
             <div><b>♞</b><span>A twin that plays like them</span></div>
           </div>
         </div>
-        <div class="hero-visual">
-          <div class="hero-board-wrap">
-            <div id="heroBoard"></div>
-            <div class="float-card fc-1"><span class="label-eyebrow">Most likely next move</span><b class="mono">4.Ba4 <em>64%</em></b></div>
-            <div class="float-card fc-2"><span class="label-eyebrow">Weakness found</span><b>Scores 44% in long games</b></div>
-            <div class="float-card fc-3"><span class="label-eyebrow">Twin says</span><b class="mono">Played 3.Bb5 in 41 of 52 games</b></div>
+
+        <div class="grid g2">
+          <div class="card home-demo">
+            <h3>What a review shows you</h3>
+            <div class="hero-board-wrap">
+              <div id="heroBoard"></div>
+              <div class="float-card fc-1"><span class="label-eyebrow">Most likely next move</span><b class="mono">4.Ba4 <em>64%</em></b></div>
+              <div class="float-card fc-2"><span class="label-eyebrow">Weakness found</span><b>Scores 44% in long games</b></div>
+              <div class="float-card fc-3"><span class="label-eyebrow">Twin says</span><b class="mono">Played 3.Bb5 in 41 of 52 games</b></div>
+            </div>
+          </div>
+          <div class="card home-players">
+            <h3>Try a famous player</h3>
+            <div class="player-cards" id="playerCards"></div>
           </div>
         </div>
-      </div>
 
-      <h2 class="section-title">Try a famous player</h2>
-      <div class="player-cards" id="playerCards"></div>
-
-      <h2 class="section-title">Everything in one review</h2>
-      <div class="feature-grid">
-        <div class="feature" style="--c: var(--blue)"><div class="f-icon">📈</div><h3>Ratings &amp; form</h3><p>Rating history for every time control, peaks, streaks, accuracy and a quick summary of how they're playing right now.</p></div>
-        <div class="feature" style="--c: var(--accent)"><div class="f-icon">♟</div><h3>Opening explorer</h3><p>Their full repertoire on a real board. Step through lines and see the odds of every move they play.</p></div>
-        <div class="feature" style="--c: var(--loss)"><div class="f-icon">🎯</div><h3>How to beat them</h3><p>The first move they handle worst, the reply that troubles them, and tips on clock, endgames, tilt and timing.</p></div>
-        <div class="feature" style="--c: var(--gold)"><div class="f-icon">♞</div><h3>Play their twin</h3><p>Practise against a clone that plays their real opening moves, then hands over to an engine at their level.</p></div>
-        <div class="feature" style="--c: var(--purple)"><div class="f-icon">🕒</div><h3>Style &amp; habits</h3><p>When they play, how they win and lose, how they react after a loss, and who their rivals are.</p></div>
-        <div class="feature" style="--c: #4fb8a8"><div class="f-icon">📜</div><h3>Every game</h3><p>Search all their games by opponent or opening, with results, accuracy and links back to chess.com.</p></div>
-      </div>
-
-      <h2 class="section-title">How it works</h2>
-      <div class="steps">
-        <div class="step"><span class="step-n" style="--c: var(--accent)">1</span><div><h3>Type a username</h3><p>Any public chess.com account — yours, a friend's, or your next opponent's.</p></div></div>
-        <div class="step"><span class="step-n" style="--c: var(--blue)">2</span><div><h3>We read their games</h3><p>Pulled live from chess.com's public data. Pick a period and time control to focus it.</p></div></div>
-        <div class="step"><span class="step-n" style="--c: var(--gold)">3</span><div><h3>Prepare &amp; practise</h3><p>Learn their openings and weak spots, then play their twin until you're ready.</p></div></div>
+        <div class="row-head home-sec"><h3>Everything in one review</h3></div>
+        <div class="feature-grid">
+          <div class="card feature" style="--c: var(--blue)"><div class="f-icon">📈</div><h3>Ratings &amp; form</h3><p>Rating history for every time control, peaks, streaks, accuracy and a quick summary of how they're playing right now.</p></div>
+          <div class="card feature" style="--c: var(--accent)"><div class="f-icon">♟</div><h3>Opening explorer</h3><p>Their full repertoire on a real board. Step through lines and see the odds of every move they play.</p></div>
+          <div class="card feature" style="--c: var(--loss)"><div class="f-icon">🎯</div><h3>How to beat them</h3><p>The first move they handle worst, the reply that troubles them, and tips on clock, endgames, tilt and timing.</p></div>
+          <div class="card feature" style="--c: var(--gold)"><div class="f-icon">♞</div><h3>Play their twin</h3><p>Practise against a clone that plays their real opening moves, then hands over to an engine at their level.</p></div>
+          <div class="card feature" style="--c: var(--purple)"><div class="f-icon">🎁</div><h3>Chess Wrapped</h3><p>Their year in chess as a story: games, best win, longest streak, biggest rival and their chess personality.</p></div>
+          <div class="card feature" style="--c: #4fb8a8"><div class="f-icon">📜</div><h3>Every game</h3><p>Search all their games by opponent or opening, then replay any of them with a full Stockfish review.</p></div>
+        </div>
       </div>
     </section>
 
