@@ -159,6 +159,9 @@ route();
 // Light / dark mode switch, remembered in this browser.
 $("#themeBtn").addEventListener("click", () => {
   const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = t;
+  const root = document.documentElement;
+  root.classList.add("theme-fade"); // colours glide to the new theme instead of snapping
+  root.dataset.theme = t;
+  setTimeout(() => root.classList.remove("theme-fade"), 450);
   try { localStorage.setItem("cr.theme", t); } catch { /* ignore */ }
 });

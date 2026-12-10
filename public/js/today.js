@@ -111,6 +111,7 @@ async function checkToday() {
     const newGames = JSON.stringify(games.map((g) => g.url)) !== beforeGames;
     const newStats = JSON.stringify(state.stats) !== beforeStats;
     if (busyForRefresh()) { renderTodayTile(newGames); return; }
+    window.quietRender = true;
     renderProfile();
     if (newGames) {
       const fresh = $("#profile .rating-today");
@@ -118,7 +119,7 @@ async function checkToday() {
     }
     if (newGames || newStats) renderTab();
   } catch { /* try again next time */ }
-  finally { liveBusy = false; }
+  finally { liveBusy = false; window.quietRender = false; }
 }
 
 function startLive() {

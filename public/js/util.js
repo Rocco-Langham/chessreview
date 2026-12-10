@@ -91,3 +91,25 @@ async function api(path, tries = 4) {
     throw err;
   }
 }
+
+/** Numbers in big stat boxes count up from zero when a view first appears. */
+function countUp(root) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const el of root.querySelectorAll(".stat .v, .open-tile .s b")) {
+    const txt = el.textContent.trim();
+    const m = txt.match(/^([+-]?)([\d,]+(?:\.\d+)?)(.*)$/);
+    if (!m) continue;
+    const target = parseFloat(m[2].replace(/,/g, ""));
+    const decimals = (m[2].split(".")[1] || "").length;
+    const commas = m[2].includes(",");
+    const t0 = performance.now(), dur = 900;
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      let v = (target * e).toFixed(decimals);
+      if (commas) v = Number(v).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      el.textContent = m[1] + v + m[3];
+      if (p < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+}

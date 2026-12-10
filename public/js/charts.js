@@ -61,7 +61,7 @@ function lineChart(s, { height = 240, empty } = {}) {
   });
   return `<div class="chart" id="${id}"><svg viewBox="0 0 ${W} ${H}">
     <defs><linearGradient id="g${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity=".18"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient></defs>
-    ${grid}<path d="${area}" fill="url(#g${id})"/><path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>
+    ${grid}<path class="chart-area" d="${area}" fill="url(#g${id})"/><path class="chart-line" d="${d}" pathLength="1" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>
     <line class="guide" y1="${T}" y2="${H - B}" stroke="#b5bac3" stroke-dasharray="3 3" opacity="0"/><circle class="hover-dot" r="0" fill="${s.color}"/>
     <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg></div>`;
 }

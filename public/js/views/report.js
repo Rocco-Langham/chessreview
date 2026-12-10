@@ -107,7 +107,15 @@ function renderTab() {
   if (!state.archives.length) html = `<div class="notice">This player hasn't played any games yet.</div>`;
   else if (!games.length) html = `<div class="notice">No games match these filters. Try a longer period or another time control.</div>`;
   if (games.length) html += { overview: tabOverview, openings: tabOpenings, plan: tabPlan, twin: tabTwin, style: tabStyle, games: tabGames, compare: tabCompare, improve: tabImprove, wrapped: tabWrapped }[state.tab](a);
-  $("#tabBody").innerHTML = html;
+  // entrance animation only when the view really changes (new player, tab or filters),
+  // not on every click inside a tab or on the quiet 15-second refresh
+  const tb = $("#tabBody");
+  const animKey = [state.user, state.tab, state.period, state.tclass, state.rated].join("|");
+  const animate = !window.quietRender && animKey !== renderTab.lastKey;
+  renderTab.lastKey = animKey;
+  tb.classList.remove("enter");
+  tb.innerHTML = html;
+  if (animate) { void tb.offsetWidth; tb.classList.add("enter"); countUp(tb); }
   after.forEach((f) => f());
   after.length = 0;
   placeFilters();
