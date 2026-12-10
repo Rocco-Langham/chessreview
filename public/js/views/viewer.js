@@ -187,10 +187,10 @@ function evalGraph(v) {
   const area = `M0,${H} L${pts.join(" L")} L${W},${H} Z`;
   const marks = v.moves.map((m, i) => {
     const k = v.review.labels[i];
-    return ["brilliant", "great", "mistake", "miss", "blunder"].includes(k) ? `<circle cx="${x(i + 1)}" cy="${y(evals[i + 1])}" r="4" fill="${LABELS[k].color}" stroke="#111" stroke-width="1"/>` : "";
+    return ["brilliant", "great", "mistake", "miss", "blunder"].includes(k) ? `<circle cx="${x(i + 1)}" cy="${y(evals[i + 1])}" r="4" fill="${LABELS[k].color}" stroke="#fff" stroke-width="1"/>` : "";
   }).join("");
   return `<svg class="eval-graph" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-graph>
-    <rect width="${W}" height="${H}" fill="#2a2824"/>
+    <rect width="${W}" height="${H}" fill="#3d4048"/>
     <path d="${area}" fill="#ebecd0" opacity=".9"/>
     <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#777" stroke-dasharray="3 3"/>
     <line x1="${x(v.ply)}" x2="${x(v.ply)}" y1="0" y2="${H}" stroke="var(--accent)" stroke-width="2"/>

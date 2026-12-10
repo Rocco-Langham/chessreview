@@ -11,11 +11,14 @@ function renderProfile() {
   const closed = String(p.status || "").startsWith("closed");
   const meta = [
     p.name,
-    p.countryName,
     p.joined ? `Joined ${fmtDate(new Date(p.joined * 1000))}` : null,
     p.last_online && !online ? `Last online ${timeAgo(p.last_online * 1000)}` : null,
     p.followers ? `${p.followers.toLocaleString()} followers` : null,
   ].filter(Boolean).map(esc);
+  // country flag (chess.com codes like XE/XS/XW are England/Scotland/Wales; other X* codes have no flag)
+  const cc = p.country ? p.country.split("/").pop().toUpperCase() : "";
+  const flagCode = { XE: "gb-eng", XS: "gb-sct", XW: "gb-wls" }[cc] || (/^[A-Z]{2}$/.test(cc) && cc[0] !== "X" ? cc.toLowerCase() : "");
+  const flag = flagCode ? `<img class="flag" src="https://flagcdn.com/w40/${flagCode}.png" alt="${esc(p.countryName || cc)}" title="${esc(p.countryName || cc)}" loading="lazy">` : "";
   const ratings = [];
   const add = (key, label) => {
     const st = s[key];
@@ -37,21 +40,24 @@ function renderProfile() {
     const tip = recs.sort((x, y) => y.n - x.n).map((r) => `${r.label}: ${r.n.toLocaleString()}`).join("\n") + "\n\nRated games, all time";
     ratings.unshift(`<div class="rating rating-total" data-tip="${esc(tip)}"><div class="label">Games played</div><div class="value">${tot.n.toLocaleString()}</div><div class="sub"><span class="win">${tot.w.toLocaleString()}W</span> · ${tot.d.toLocaleString()}D · <span class="loss">${tot.l.toLocaleString()}L</span></div></div>`);
   }
-  if (todayTile) ratings.unshift(todayTile);
   if (s.tactics && s.tactics.highest) ratings.push(`<div class="rating"><div class="label">Puzzles</div><div class="value">${s.tactics.highest.rating}</div><div class="sub">highest</div></div>`);
   if (s.fide) ratings.push(`<div class="rating"><div class="label">FIDE</div><div class="value">${s.fide}</div><div class="sub">&nbsp;</div></div>`);
 
   $("#profile").innerHTML = `
-    ${p.avatar ? `<img class="avatar" src="${esc(p.avatar)}" alt="">` : `<div class="avatar">♟</div>`}
+    <div class="profile-top">
+      ${p.avatar ? `<img class="avatar" src="${esc(p.avatar)}" alt="">` : `<div class="avatar">♟</div>`}
+      ${todayTile}
+    </div>
     <div class="profile-main">
       <div class="profile-name">
         ${p.title ? `<span class="title-badge">${esc(p.title)}</span>` : ""}
         <h2>${esc(p.username)}</h2>
+        ${flag}
         ${online ? `<span class="tag online">● online</span>` : ""}
         ${isMe() ? `<span class="tag me-tag">★ You</span>` : ""}
         ${closed ? `<span class="tag closed">account closed</span>` : ""}
       </div>
-      <div class="profile-meta">${meta.join(" · ")}</div>
+      <div class="profile-meta">${meta.map((m) => `<div>${m}</div>`).join("")}</div>
     </div>
     <div class="profile-actions">
       <button class="btn btn-play" data-goto="twin">♞ Play their twin</button>
@@ -59,18 +65,12 @@ function renderProfile() {
         <button class="btn btn-ghost dd-btn">More ▾</button>
         <div class="dd-menu right">
           <a href="${esc(p.url)}" target="_blank" rel="noopener">Profile on chess.com ↗</a>
-          <a href="https://www.chess.com/games/archive/${encodeURIComponent(p.username)}" target="_blank" rel="noopener">Game archive on chess.com ↗</a>
-          <button id="copyLink" title="Includes the tab and filters you're looking at">Copy link to this review</button>
           <button id="refreshData">Reload latest games</button>
           ${isMe() ? `<button data-me-set="0">✕ This isn't me</button>` : `<button data-me-set="1">⭐ This is me</button>`}
         </div>
       </div>
     </div>
     ${ratings.length ? `<div class="ratings">${ratings.join("")}</div>` : ""}`;
-  $("#copyLink").onclick = async () => {
-    try { await navigator.clipboard.writeText(location.href); $("#copyLink").textContent = "Copied ✓"; } catch { /* ignore */ }
-    setTimeout(() => $("#copyLink") && ($("#copyLink").textContent = "Copy link to this review"), 1500);
-  };
   $("#refreshData").onclick = () => { state.user = null; loadUser(p.username.toLowerCase()); };
 }
 
@@ -81,20 +81,36 @@ function renderReport() {
   $("#classSel").value = state.tclass;
   $("#ratedSel").value = state.rated;
   $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.tab));
+  const onTab = $(`#tabs button[data-tab="${state.tab}"]`);
+  $("#pageTitle").textContent = onTab ? onTab.textContent.trim() : "Play their twin";
   renderTab();
 }
 
+/** The filters tab: lives in the top box on Overview, next to the page title elsewhere. */
+function placeFilters() {
+  const fm = $("#filterMenu");
+  if (!fm) return;
+  const periods = { 1: "Last month", 3: "Last 3 months", 6: "Last 6 months", 12: "Last year", all: "All time" };
+  $("#filterSummary").textContent = [periods[state.period], state.tclass === "all" ? "All" : CLASS_META[state.tclass].label, state.rated === "all" ? "All games" : "Rated"].join(" · ");
+  const host = state.tab === "overview" ? $("#tabBody .card.stats") : null;
+  fm.hidden = state.tab === "wrapped"; // Wrapped always covers the whole year
+  if (host) { host.classList.add("has-filters"); host.appendChild(fm); }
+  else $(".toolbar-row").appendChild(fm);
+}
+
 function renderTab() {
+  $(".toolbar-row").appendChild($("#filterMenu")); // keep it safe while the tab is redrawn
   const games = filteredGames();
   const a = analyse(games);
   after.length = 0;
   let html = "";
   if (!state.archives.length) html = `<div class="notice">This player hasn't played any games yet.</div>`;
   else if (!games.length) html = `<div class="notice">No games match these filters. Try a longer period or another time control.</div>`;
-  if (games.length) html += { overview: tabOverview, openings: tabOpenings, plan: tabPlan, twin: tabTwin, style: tabStyle, games: tabGames, compare: tabCompare, improve: tabImprove }[state.tab](a);
+  if (games.length) html += { overview: tabOverview, openings: tabOpenings, plan: tabPlan, twin: tabTwin, style: tabStyle, games: tabGames, compare: tabCompare, improve: tabImprove, wrapped: tabWrapped }[state.tab](a);
   $("#tabBody").innerHTML = html;
   after.forEach((f) => f());
   after.length = 0;
+  placeFilters();
   bindTab();
   syncUrl();
 }

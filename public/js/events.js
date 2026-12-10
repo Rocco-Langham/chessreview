@@ -16,6 +16,7 @@ function bindTab() {
     } else if (state.openSel !== tr.dataset.open) { state.openSel = tr.dataset.open; state.openLine = null; }
     renderTab();
   }));
+  $$("[data-open-pick]").forEach((b) => (b.onclick = () => { state.openSel = b.dataset.openPick; state.openLine = null; renderTab(); }));
   $$("[data-step]").forEach((b) => (b.onclick = () => { state.openStep = +b.dataset.step; renderTab(); }));
   $$("[data-line]").forEach((li) => (li.onclick = () => {
     const rows = analyse(filteredGames()).openings[state.openColor].find((r) => r.name === state.openSel);
@@ -130,3 +131,34 @@ document.addEventListener("keydown", (e) => {
 
 renderRecent();
 route();
+
+// Sidebar "Ratings" dropdown: open/close the rating tiles, remembered in this browser.
+(function () {
+  const btn = $("#ratingsToggle"), side = btn && btn.closest(".side");
+  if (!btn) return;
+  const set = (open) => { side.classList.toggle("ratings-closed", !open); btn.setAttribute("aria-expanded", String(open)); };
+  try { set(localStorage.getItem("cr.ratingsShown") === "1"); } catch { set(false); }
+  btn.addEventListener("click", () => {
+    const open = side.classList.contains("ratings-closed");
+    set(open);
+    try { localStorage.setItem("cr.ratingsShown", open ? "1" : "0"); } catch { /* ignore */ }
+  });
+})();
+
+// Filters tab: open/close its little menu; close when clicking elsewhere or pressing Esc.
+(function () {
+  const menu = $("#filterMenu"), btn = $("#filterBtn");
+  const setOpen = (on) => { menu.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); };
+  btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!menu.classList.contains("open")); });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#filterMenu")) setOpen(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+  // after a choice the tab redraws; keep the menu open so several filters can be changed in a row
+  for (const id of ["#periodSel", "#classSel", "#ratedSel"]) $(id).addEventListener("change", () => setTimeout(() => setOpen(true), 0));
+})();
+
+// Light / dark mode switch, remembered in this browser.
+$("#themeBtn").addEventListener("click", () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("cr.theme", t); } catch { /* ignore */ }
+});

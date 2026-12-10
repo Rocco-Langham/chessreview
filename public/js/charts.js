@@ -62,7 +62,7 @@ function lineChart(s, { height = 240, empty } = {}) {
   return `<div class="chart" id="${id}"><svg viewBox="0 0 ${W} ${H}">
     <defs><linearGradient id="g${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity=".18"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient></defs>
     ${grid}<path d="${area}" fill="url(#g${id})"/><path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>
-    <line class="guide" y1="${T}" y2="${H - B}" stroke="#555" stroke-dasharray="3 3" opacity="0"/><circle class="hover-dot" r="0" fill="${s.color}"/>
+    <line class="guide" y1="${T}" y2="${H - B}" stroke="#b5bac3" stroke-dasharray="3 3" opacity="0"/><circle class="hover-dot" r="0" fill="${s.color}"/>
     <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg></div>`;
 }
 
@@ -79,7 +79,7 @@ function columns(buckets, { height = 160, labelEvery = 1 } = {}) {
     const x = L + i * bw + bw * 0.18, w = bw * 0.64;
     const h = (b.n / top) * (H - T - B);
     const tip = `${b.label}: ${b.n} games${b.n ? ` · ${Math.round(b.score)}% score` : ""}`;
-    const col = b.n ? (b.score >= 55 ? "var(--win)" : b.score <= 45 ? "var(--loss)" : "#6b6b6b") : "transparent";
+    const col = b.n ? (b.score >= 55 ? "var(--win)" : b.score <= 45 ? "var(--loss)" : "#c3c7ce") : "transparent";
     s += `<rect x="${x}" y="${H - B - h}" width="${w}" height="${Math.max(h, 0)}" rx="2" fill="${col}"/><rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-tip="${esc(tip)}"/>`;
     if (i % labelEvery === 0) s += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle">${esc(b.short || b.label)}</text>`;
   });
@@ -88,7 +88,9 @@ function columns(buckets, { height = 160, labelEvery = 1 } = {}) {
 
 /** 0..1 -> dark blue -> teal -> green -> gold */
 function heatColor(t) {
-  const stops = [[42, 74, 110], [47, 140, 140], [129, 182, 76], [230, 179, 60]];
+  const stops = document.documentElement.dataset.theme === "dark"
+    ? [[33, 52, 30], [56, 104, 33], [111, 191, 58], [196, 232, 150]]
+    : [[221, 236, 206], [160, 204, 118], [94, 156, 48], [45, 102, 22]];
   const x = Math.min(0.999, Math.max(0, t)) * (stops.length - 1);
   const i = Math.floor(x), f = x - i;
   const c = stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * f));
@@ -103,7 +105,7 @@ function heatmap(heat) {
   heat.forEach((row, d) => {
     s += `<text x="${L - 8}" y="${T + d * cell + cell / 2 + 4}" text-anchor="end">${DAYS[d]}</text>`;
     row.forEach((c, h) => {
-      const fill = c.n ? heatColor(c.n / max) : "#24221f";
+      const fill = c.n ? heatColor(c.n / max) : "var(--surface2)";
       const tip = `${DAYS[d]} ${hh(h)} — ${c.n} game${c.n === 1 ? "" : "s"}${c.n ? ` · ${Math.round((c.s / c.n) * 100)}% score` : ""}`;
       s += `<rect class="heat-cell" x="${L + h * cw}" y="${T + d * cell}" width="${cw}" height="${cell}" rx="4" fill="${fill}" data-tip="${tip}"/>`;
     });

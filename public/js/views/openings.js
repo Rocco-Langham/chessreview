@@ -18,17 +18,24 @@ function tabOpenings(a) {
     return vars.map((v) => `<tr class="sub"><td><span class="ellipsis" title="${esc(v.name)}">${esc(short(v.name))}</span></td><td class="num">${v.n}</td><td>${wdlBar(v)}</td><td class="num">${scoreTxt(v)}</td></tr>`).join("");
   };
 
-  const list = `<div class="table-wrap"><table>
-    <thead><tr><th>Opening</th><th class="num">Games</th><th style="width:28%"></th><th class="num">Score</th></tr></thead>
+  const list = `<div class="table-wrap"><table class="rep-table">
+    <thead><tr><th>Opening</th><th class="num">Games</th><th class="num">Score</th></tr></thead>
     <tbody>${rows.slice(0, 20).map((r) => {
       const open = state.openExpanded.has(color + r.name);
       return `<tr class="click ${r.name === state.openSel ? "sel" : ""}" data-open="${esc(r.name)}">
-        <td><button class="caret ${open ? "open" : ""}" data-expand="${esc(r.name)}" aria-label="Show variations">▸</button><span class="ellipsis" title="${esc(r.name)}">${esc(r.name)}</span></td>
-        <td class="num">${r.n} <span class="muted small">${pct(r.n, total)}%</span></td>
-        <td>${wdlBar(r)}</td>
+        <td><div class="rep-name"><button class="caret ${open ? "open" : ""}" data-expand="${esc(r.name)}" aria-label="Show variations">▸</button><span class="ellipsis" title="${esc(r.name)}">${esc(r.name)}</span></div>${wdlBar(r, "rep-bar")}</td>
+        <td class="num">${r.n}<div class="muted small">${pct(r.n, total)}%</div></td>
         <td class="num">${scoreTxt(r)}</td></tr>${open ? variationRows(r) : ""}`;
     }).join("")}</tbody></table></div>
     ${rows.length > 20 ? `<p class="muted small" style="margin:10px 0 0">${rows.length - 20} more openings with fewer games</p>` : ""}`;
+
+  // headline tiles: most played, best and worst (at least 5 games)
+  const solid = rows.filter((r) => r.n >= 5 && r.name !== "Unknown");
+  const best = solid.slice().sort((x, y) => y.score - x.score)[0];
+  const worst = solid.slice().sort((x, y) => x.score - y.score)[0];
+  const tile = (label, r, note) => r
+    ? `<button class="open-tile" data-open-pick="${esc(r.name)}"><span class="k">${label}</span><span class="t" title="${esc(r.name)}">${esc(r.name)}</span><span class="s">${note(r)}</span></button>`
+    : `<div class="open-tile empty-tile"><span class="k">${label}</span><span class="t muted">—</span><span class="s">not enough games</span></div>`;
 
   return `
     <div class="row-head">
@@ -36,11 +43,16 @@ function tabOpenings(a) {
         <button data-v="white" class="${color === "white" ? "on" : ""}">♔ As White · ${a.white.n}</button>
         <button data-v="black" class="${color === "black" ? "on" : ""}">♚ As Black · ${a.black.n}</button>
       </div>
-      <span class="muted small">Click an opening to see it on the board · ▸ for variations</span>
+      <span class="muted small">${rows.length} openings · click one to study it on the board</span>
     </div>
-    <div class="grid g2">
-      <div class="card"><h3>Repertoire</h3>${rows.length ? list : `<div class="empty">No games as ${color}.</div>`}</div>
-      <div class="card">${sel ? openingDetail(sel, color) : `<div class="empty">Select an opening.</div>`}</div>
+    <div class="open-tiles">
+      ${tile("Most played", rows[0], (r) => `${r.n} games · ${pct(r.n, total)}% of their ${color} games`)}
+      ${tile("Best results", best, (r) => `<b class="win">${Math.round(r.score)}%</b> score · ${r.n} games`)}
+      ${tile("Needs work", worst && worst !== best ? worst : null, (r) => `<b class="loss">${Math.round(r.score)}%</b> score · ${r.n} games`)}
+    </div>
+    <div class="open-layout">
+      <div class="card open-list-card"><h3>Repertoire</h3>${rows.length ? list : `<div class="empty">No games as ${color}.</div>`}</div>
+      <div class="card open-detail-card">${sel ? openingDetail(sel, color) : `<div class="empty">Select an opening.</div>`}</div>
     </div>
     <div class="card explorer-card ${state.exFull ? "fs" : ""}" id="explorerCard">${moveExplorer(exGames, state.exColor)}</div>`;
 }
@@ -71,6 +83,7 @@ function openingDetail(r, color) {
 
   return `
     <div class="row-head"><h3 style="margin:0">${esc(r.name)}</h3><span class="score-pill ${scoreClass(r.score)}">${Math.round(r.score)}% · ${r.n} games</span></div>
+    <div class="open-detail">
     <div class="opening-board">
       ${renderBoard({ fen: chess.fen(), orientation: color === "white" ? "w" : "b", lastMove: last, id: "openBoard" })}
       <div class="board-controls">
@@ -79,6 +92,7 @@ function openingDetail(r, color) {
       </div>
       <div class="move-list mono">${moveList}</div>
     </div>
+    <div class="open-facts">
     <div class="mini-stats">
       <div><div class="k">Accuracy</div><div class="v">${acc.length ? fmt1(avg(acc, (g) => g.myAcc)) : "—"}</div></div>
       <div><div class="k">Avg length</div><div class="v">${avgMoves ? Math.round(avgMoves) : "—"}</div></div>
@@ -88,7 +102,9 @@ function openingDetail(r, color) {
       <ul class="list">${lines.map((l, i) => `<li class="line-row ${l.plies.join(" ") === line.join(" ") ? "on" : ""}" data-line="${i}"><span class="mono">${esc(fmtLine(l.plies))}</span><span class="muted small nowrap">${l.n} · ${scoreTxt(l)}</span></li>`).join("")}</ul></details>` : ""}
     ${losses.length >= 3 ? `<details class="dd-section"><summary>How they lose it</summary>${barList(lossHow, losses.length, "var(--loss)")}</details>` : ""}
     <details class="dd-section"><summary>Recent games</summary>
-    <ul class="list">${recentGames.map((g) => `<li class="game-li" data-view-game="${esc(g.url)}" style="display:flex;justify-content:space-between;gap:10px"><span><span class="result ${g.outcome}">${g.outcome === "win" ? "W" : g.outcome === "loss" ? "L" : "½"}</span> vs ${userLink(g.oppName)} <span class="muted small">${g.oppRating}</span></span><a class="small" href="${esc(g.url)}" target="_blank" rel="noopener">${fmtDate(new Date(g.end), false)} ↗</a></li>`).join("")}</ul></details>`;
+    <ul class="list">${recentGames.map((g) => `<li class="game-li" data-view-game="${esc(g.url)}" style="display:flex;justify-content:space-between;gap:10px"><span><span class="result ${g.outcome}">${g.outcome === "win" ? "W" : g.outcome === "loss" ? "L" : "½"}</span> vs ${userLink(g.oppName)} <span class="muted small">${g.oppRating}</span></span><a class="small" href="${esc(g.url)}" target="_blank" rel="noopener">${fmtDate(new Date(g.end), false)} ↗</a></li>`).join("")}</ul></details>
+    </div>
+    </div>`;
 }
 
 const ARROW_COLORS = ["#81b64c", "#e6b33c", "#5b9bd5"];
@@ -142,7 +158,7 @@ function moveExplorer(games, color) {
           <thead><tr><th>Their move</th><th>Chance they play it</th><th class="num">Games</th><th style="width:20%"></th><th class="num">Score</th></tr></thead>
           <tbody>${next.slice(0, 10).map((r, i) => `<tr class="click" data-move="${esc(r.m)}">
             <td class="mono nowrap"><span class="arrow-key" style="background:${ARROW_COLORS[i] || "transparent"}"></span><b>${mvLabel(r.m, idx)}</b></td>
-            <td style="min-width:140px">${probBar(r.prob, ARROW_COLORS[i] || "#6b6b6b")}</td>
+            <td style="min-width:140px">${probBar(r.prob, ARROW_COLORS[i] || "#c3c7ce")}</td>
             <td class="num">${r.n}</td>
             <td>${wdlBar(r)}</td>
             <td class="num">${scoreTxt(r)}</td></tr>`).join("")}</tbody></table></div>`

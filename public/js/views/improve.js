@@ -8,6 +8,18 @@
 const expectedOf = (g) => 1 / (1 + 10 ** ((g.oppRating - g.myRating) / 400));
 const pointsOf = (g) => (g.outcome === "win" ? 1 : g.outcome === "draw" ? 0.5 : 0);
 
+/** Short name for what to practise, e.g. "Endgames". */
+const PRACTICE_TOPICS = {
+  clock: "Time management", tilt: "Playing after a loss", session: "Shorter sessions", hour: "Playing at your best time",
+  weaker: "Games against lower-rated players", colourWhite: "Your White games", colourBlack: "Your Black games",
+  early: "Opening safety", blunders: "Blunder checks", endgame: "Endgames",
+};
+function practiceTopic(f) {
+  if (f.topic) return f.topic;
+  if (f.key === "colour") return f.icon === "♔" ? PRACTICE_TOPICS.colourWhite : PRACTICE_TOPICS.colourBlack;
+  return PRACTICE_TOPICS[f.key] || f.title;
+}
+
 function buildImprove(a) {
   const games = a.games;
   const n = games.length;
@@ -22,7 +34,7 @@ function buildImprove(a) {
     const bad = q.filter((x) => x.score <= all.score - 8).map((x) => ({ ...x, cost: (x.n * (all.score - x.score)) / 100 })).sort((x, y) => y.cost - x.cost)[0];
     const best = q.filter((x) => x !== bad).sort((x, y) => y.score - x.score)[0];
     if (bad) focus.push({
-      key: "open" + col, icon: "♟", cost: bad.cost, n: bad.n,
+      key: "open" + col, icon: "♟", cost: bad.cost, n: bad.n, topic: `The ${bad.name} as ${col}`,
       title: `Fix your results in the ${bad.name} as ${col}`,
       text: `You score <b class="loss">${r(bad.score)}%</b> in it over ${bad.n} games, against ${r(all.score)}% in your other ${col} games.`,
       todo: [
@@ -192,8 +204,8 @@ function tabImprove(a) {
     </div>
     ${top.length ? `
       <div class="card improve-summary">
-        <div class="label-eyebrow">This week, focus on</div>
-        <ol>${top.map((f) => `<li>${f.icon} ${esc(f.title)}</li>`).join("")}</ol>
+        <div class="label-eyebrow">Practice this</div>
+        <div class="practice-list">${top.map((f) => `<span class="practice-chip">${f.icon} ${esc(practiceTopic(f))}</span>`).join("")}</div>
       </div>
       <div class="improve-grid">${top.map(card).join("")}</div>
       ${rest.length ? `<h3 class="section-sub">Also worth a look</h3><div class="improve-grid">${rest.map((f, i) => card(f, i + 3)).join("")}</div>` : ""}`

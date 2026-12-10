@@ -24,7 +24,7 @@ function userFromLocation() {
 }
 // ---------------- shareable links ----------------
 // /u/hikaru?tab=openings&period=12&tc=blitz&rated=all&vs=someone&game=<chess.com game url>
-const TABS = ["overview", "openings", "improve", "plan", "style", "games", "compare", "twin"];
+const TABS = ["overview", "openings", "improve", "plan", "style", "games", "wrapped", "compare", "twin"];
 const DEFAULTS = { tab: "overview", period: "3", tclass: "all", rated: "rated" };
 function applyUrlParams() {
   const q = new URLSearchParams(location.search);
