@@ -135,7 +135,7 @@ function buildImprove(a) {
   if (a.l >= 10 && shortLoss.length / a.l >= 0.25) {
     const fam = openingRows(shortLoss)[0];
     focus.push({
-      key: "early", icon: "⚡", cost: shortLoss.length * 0.4, n: shortLoss.length,
+      key: "early", icon: "⚡", cost: shortLoss.length * 0.4, n: shortLoss.length, puzzle: "opening",
       title: "Stop losing in the opening",
       text: `<b class="loss">${pct(shortLoss.length, a.l)}%</b> of your losses (${shortLoss.length}) were over by move 25${fam && fam.name !== "Unknown" && fam.n >= 3 ? `, ${fam.n} of them in the ${esc(fam.name)}` : ""}.`,
       todo: [`Before each move, ask: what does their last move threaten?`, `Castle early and don't move the pawns in front of your king without a reason.`, `Do 10 minutes of tactics puzzles a day.`],
@@ -146,20 +146,20 @@ function buildImprove(a) {
   const acc = games.filter((g) => g.myAcc != null);
   const bad = acc.filter((g) => g.myAcc < 60);
   if (acc.length >= 20 && bad.length / acc.length >= 0.12) focus.push({
-    key: "blunders", icon: "💥", cost: bad.length * 0.3, n: acc.length,
+    key: "blunders", icon: "💥", cost: bad.length * 0.3, n: acc.length, puzzle: "hangingPiece",
     title: "Cut out the big blunders",
     text: `${pct(bad.length, acc.length)}% of your reviewed games (${bad.length}) had accuracy under 60%, and you scored ${r(wdl(bad).score)}% in them.`,
-    todo: [`Use a "blunder check" before every move: is anything of mine hanging after this?`, `Open your worst games below: Stockfish marks where they went wrong.`],
+    todo: [`Use a "blunder check" before every move: is anything of mine hanging after this?`, `Open your worst games below: Stockfish marks where they went wrong.`, `Do 10 minutes of tactics puzzles a day to sharpen your eye for loose pieces.`],
   });
   if (a.avgAcc != null && acc.length >= 20 && bad.length / acc.length < 0.05) strengths.push(`Steady accuracy: only ${pct(bad.length, acc.length)}% of reviewed games under 60%.`);
 
   // ---- Long games / endgames
   const [short, , long] = a.lengthBuckets;
   if (long.n >= 15 && short.n >= 15 && long.score <= short.score - 8) focus.push({
-    key: "endgame", icon: "♚", cost: (long.n * (short.score - long.score)) / 200, n: long.n,
+    key: "endgame", icon: "♚", cost: (long.n * (short.score - long.score)) / 200, n: long.n, puzzle: "endgame",
     title: "Practise endgames",
     text: `In games over 40 moves you score <b class="loss">${r(long.score)}%</b>, against ${r(short.score)}% in short ones.`,
-    todo: [`Learn the basic king-and-pawn and rook endgames.`, `When you're ahead, trade pieces (not pawns) to make winning easier.`],
+    todo: [`Learn the basic king-and-pawn and rook endgames, then practise them with 10 minutes of endgame puzzles a day.`, `When you're ahead, trade pieces (not pawns) to make winning easier.`],
   });
   else if (long.n >= 15 && short.n >= 15 && long.score >= short.score + 8) strengths.push(`Strong in long games: ${r(long.score)}% in games over 40 moves.`);
 
@@ -194,8 +194,8 @@ function tabImprove(a) {
         <span class="improve-cost" data-tip="Roughly how many game points this cost you in this period (a win is 1, a draw ½)">≈ ${f.cost >= 10 ? Math.round(f.cost) : f.cost.toFixed(1)} pts</span>
       </div>
       <p>${f.text}</p>
-      <ul class="improve-todo">${f.todo.filter(Boolean).map((t) => `<li>${t}</li>`).join("")}</ul>
-      ${f.action || ""}
+      <ul class="improve-todo">${f.todo.filter(Boolean).map((t) => `<li>${t}${f.puzzle != null && /puzzles/.test(t) ? ` <button class="pz-inline" data-puzzles="${f.puzzle}">🧩 Play now</button>` : ""}</li>`).join("")}</ul>
+      <div class="improve-actions">${f.puzzle != null ? `<button class="btn btn-play" data-puzzles="${f.puzzle}">🧩 ${f.puzzle === "endgame" ? "Play endgame puzzles" : "Play tactics puzzles"}</button>` : ""}${f.action || ""}</div>
     </div>`;
   return `
     <div class="plan-intro">
@@ -205,7 +205,7 @@ function tabImprove(a) {
     ${top.length ? `
       <div class="card improve-summary">
         <div class="label-eyebrow">Practice this</div>
-        <div class="practice-list">${top.map((f) => `<span class="practice-chip">${f.icon} ${esc(practiceTopic(f))}</span>`).join("")}</div>
+        <div class="practice-list">${top.map((f) => `${f.puzzle != null ? `<button class="practice-chip" data-puzzles="${f.puzzle}" title="Play puzzles for this">${f.icon} ${esc(practiceTopic(f))} <span class="pz-go">🧩 Play</span></button>` : `<span class="practice-chip">${f.icon} ${esc(practiceTopic(f))}</span>`}`).join("")}</div>
       </div>
       <div class="improve-grid">${top.map(card).join("")}</div>
       ${rest.length ? `<h3 class="section-sub">Also worth a look</h3><div class="improve-grid">${rest.map((f, i) => card(f, i + 3)).join("")}</div>` : ""}`

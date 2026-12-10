@@ -986,3 +986,36 @@ button.open-tile:hover { border-color: var(--line-strong); transform: translateY
 .rep-name .ellipsis { max-width: none; display: block; min-width: 0; flex: 1; }
 .open-list-card .table-wrap { overflow-x: hidden; }
 .rep-table tr.sub td:first-child { overflow: hidden; }
+
+/* ---------- tactics trainer ---------- */
+.pz-top { white-space: nowrap; }
+@media (max-width: 560px) { .pz-top span { display: none; } }
+.pz { width: min(980px, 100%); }
+.pz-body { display: grid; grid-template-columns: minmax(0, 560px) minmax(240px, 1fr); gap: 24px; align-items: start; }
+.pz-board { touch-action: none; }
+.pz-board-empty { aspect-ratio: 1; display: grid; place-items: center; text-align: center; padding: 24px; background: var(--surface2); border-radius: 10px; color: var(--muted); }
+.pz-status { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 9px 12px; margin-bottom: 10px; border-radius: 10px; background: var(--surface2); font-weight: 600; }
+.pz-status.good { background: var(--accent-soft); color: var(--accent); }
+.pz-status.bad { background: var(--loss-soft); color: var(--loss); }
+.pz-status.info { background: var(--blue-soft); color: var(--blue); }
+.pz-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pz-panel { background: var(--surface2); border-radius: 12px; padding: 12px 14px; }
+.pz-time-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pz-time-row b { font-size: 24px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pz-progress { width: 100%; margin: 8px 0 0; }
+.pz-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pz-counts div { display: flex; flex-direction: column; }
+.pz-counts b { font-size: 22px; }
+.pz-counts span { font-size: 12px; color: var(--muted); }
+.pz-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pz-actions .btn:disabled { opacity: .45; cursor: default; }
+.pz-themes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.pz-themes .conf { margin: 0; }
+.pz-inline { border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 600; margin-left: 4px; }
+.pz-inline:hover { filter: brightness(1.05); }
+.improve-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.improve-actions:empty { display: none; }
+button.practice-chip { cursor: pointer; color: var(--text); }
+button.practice-chip:hover { border-color: var(--accent); }
+.practice-chip .pz-go { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
+@media (max-width: 820px) { .pz-body { grid-template-columns: minmax(0, 1fr); } }
