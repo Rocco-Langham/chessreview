@@ -86,11 +86,10 @@ function columns(buckets, { height = 160, labelEvery = 1 } = {}) {
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div>`;
 }
 
-/** 0..1 -> dark blue -> teal -> green -> gold */
+/** 0..1 -> red -> yellow -> green -> blue (blue = the most games) */
+const HEAT_STOPS = [[229, 72, 77], [245, 197, 66], [76, 175, 80], [59, 130, 246]];
 function heatColor(t) {
-  const stops = document.documentElement.dataset.theme === "dark"
-    ? [[33, 52, 30], [56, 104, 33], [111, 191, 58], [196, 232, 150]]
-    : [[221, 236, 206], [160, 204, 118], [94, 156, 48], [45, 102, 22]];
+  const stops = HEAT_STOPS;
   const x = Math.min(0.999, Math.max(0, t)) * (stops.length - 1);
   const i = Math.floor(x), f = x - i;
   const c = stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * f));
@@ -99,19 +98,27 @@ function heatColor(t) {
 
 function heatmap(heat) {
   const W = 900, cell = 28, L = 36, T = 2;
-  const max = Math.max(1, ...heat.flat().map((c) => c.n));
+  // colour by rank rather than raw count, so one very busy hour doesn't paint everything else red
+  const counts = heat.flat().map((c) => c.n).filter((n) => n > 0).sort((x, y) => x - y);
+  const rank = (n) => {
+    if (counts.length < 2) return 1;
+    let lo = 0, hi = 0;
+    for (const v of counts) { if (v < n) lo++; else if (v === n) hi++; }
+    return (lo + (hi - 1) / 2) / (counts.length - 1);
+  };
   const cw = (W - L) / 24;
   let s = "";
   heat.forEach((row, d) => {
     s += `<text x="${L - 8}" y="${T + d * cell + cell / 2 + 4}" text-anchor="end">${DAYS[d]}</text>`;
     row.forEach((c, h) => {
-      const fill = c.n ? heatColor(c.n / max) : "var(--surface2)";
+      const fill = c.n ? heatColor(rank(c.n)) : "var(--surface2)";
       const tip = `${DAYS[d]} ${hh(h)} — ${c.n} game${c.n === 1 ? "" : "s"}${c.n ? ` · ${Math.round((c.s / c.n) * 100)}% score` : ""}`;
       s += `<rect class="heat-cell" x="${L + h * cw}" y="${T + d * cell}" width="${cw}" height="${cell}" rx="4" fill="${fill}" data-tip="${tip}"/>`;
     });
   });
   for (let h = 0; h < 24; h += 3) s += `<text x="${L + h * cw + cw / 2}" y="${T + 7 * cell + 16}" text-anchor="middle">${hh(h)}</text>`;
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${T + 7 * cell + 22}">${s}</svg></div>`;
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${T + 7 * cell + 22}">${s}</svg></div>
+    <div class="heat-legend"><span>Fewer games</span><i style="background:linear-gradient(90deg, ${HEAT_STOPS.map((c) => `rgb(${c.join(",")})`).join(", ")})"></i><span>More games</span></div>`;
 }
 
 function scoreRows(rows, { labelWidth = 130 } = {}) {
