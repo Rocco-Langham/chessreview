@@ -66,8 +66,9 @@ function lineChart(s, { height = 240, empty } = {}) {
     <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg></div>`;
 }
 
-function columns(buckets, { height = 160, labelEvery = 1, winColors = false } = {}) {
-  const sc = winColors ? winScale(buckets) : null;
+function columns(buckets, { height = 160, labelEvery = 1, winColors = null } = {}) {
+  // winColors: a winScale() to colour bars by win %, or true to build one from these bars
+  const sc = winColors === true ? winScale(buckets) : winColors || null;
   const W = 900, H = height, L = 30, R = 4, T = 8, B = 22;
   const max = Math.max(1, ...buckets.map((b) => b.n));
   const step = niceStep(max, 3);
@@ -109,10 +110,10 @@ function winScale(cells) {
   };
 }
 
-function heatmap(heat) {
+function heatmap(heat, scale) {
   const W = 900, cell = 28, L = 36, T = 2;
   const cw = (W - L) / 24;
-  const sc = winScale(heat.flat());
+  const sc = scale || winScale(heat.flat());
   let s = "";
   heat.forEach((row, d) => {
     s += `<text x="${L - 8}" y="${T + d * cell + cell / 2 + 4}" text-anchor="end">${DAYS[d]}</text>`;
