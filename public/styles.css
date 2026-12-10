@@ -1125,3 +1125,7 @@ html.theme-fade, html.theme-fade * { transition: background-color .4s ease, colo
 .heat-legend i { display: block; width: 160px; height: 8px; border-radius: 4px; }
 .heat-legend .heat-few { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
 .heat-legend .heat-few i { width: 12px; height: 12px; border-radius: 3px; background: rgb(76, 175, 80); opacity: .3; }
+.heat-legend { gap: 14px; }
+.heat-legend .heat-key { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.heat-legend .heat-key i { width: 12px; height: 12px; border-radius: 3px; }
+.heat-legend .heat-few i { background: #4caf50; }

@@ -86,15 +86,10 @@ function columns(buckets, { height = 160, labelEvery = 1 } = {}) {
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div>`;
 }
 
-/** 0..1 -> red -> yellow -> green -> blue (blue = best) */
-const HEAT_STOPS = [[229, 72, 77], [245, 197, 66], [76, 175, 80], [59, 130, 246]];
-function heatColor(t) {
-  const stops = HEAT_STOPS;
-  const x = Math.min(0.999, Math.max(0, t)) * (stops.length - 1);
-  const i = Math.floor(x), f = x - i;
-  const c = stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * f));
-  return `rgb(${c.join(",")})`;
-}
+/** 0..1 -> one of four solid colours: red, yellow, green, blue (blue = best) */
+const HEAT_COLORS = ["#e5484d", "#f5c542", "#4caf50", "#3b82f6"];
+const heatBand = (t) => Math.min(3, Math.max(0, Math.floor(t * 4)));
+const heatColor = (t) => HEAT_COLORS[heatBand(t)];
 
 function heatmap(heat) {
   const W = 900, cell = 28, L = 36, T = 2;
@@ -118,7 +113,7 @@ function heatmap(heat) {
   });
   for (let h = 0; h < 24; h += 3) s += `<text x="${L + h * cw + cw / 2}" y="${T + 7 * cell + 16}" text-anchor="middle">${hh(h)}</text>`;
   return `<div class="chart"><svg viewBox="0 0 ${W} ${T + 7 * cell + 22}">${s}</svg></div>
-    <div class="heat-legend"><span class="heat-few"><i></i>Under ${MIN} games</span><span>Won ${Math.round(lo * 100)}%</span><i style="background:linear-gradient(90deg, ${HEAT_STOPS.map((c) => `rgb(${c.join(",")})`).join(", ")})"></i><span>Won ${Math.round(hi * 100)}%</span></div>`;
+    <div class="heat-legend"><span class="heat-few"><i></i>Under ${MIN} games</span>${HEAT_COLORS.map((col, i) => `<span class="heat-key"><i style="background:${col}"></i>${Math.round((lo + (span * i) / 4) * 100)}–${Math.round((lo + (span * (i + 1)) / 4) * 100)}%</span>`).join("")}</div>`;
 }
 
 function scoreRows(rows, { labelWidth = 130 } = {}) {
