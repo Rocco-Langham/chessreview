@@ -114,9 +114,10 @@ function heatmap(heat, scale) {
   const W = 900, cell = 28, L = 36, T = 2;
   const cw = (W - L) / 24;
   const sc = scale || winScale(heat.flat());
+  const today = (new Date().getDay() + 6) % 7; // Mon = 0, like the rows
   let s = "";
   heat.forEach((row, d) => {
-    s += `<text x="${L - 8}" y="${T + d * cell + cell / 2 + 4}" text-anchor="end">${DAYS[d]}</text>`;
+    s += `<text x="${L - 8}" y="${T + d * cell + cell / 2 + 4}" text-anchor="end"${d === today ? ` class="heat-today-label"` : ""}>${DAYS[d]}</text>`;
     row.forEach((c, h) => {
       const few = sc.few(c);
       const fill = c.n ? sc.color(c) : "var(--surface2)";
@@ -124,8 +125,10 @@ function heatmap(heat, scale) {
       s += `<rect class="heat-cell" x="${L + h * cw}" y="${T + d * cell}" width="${cw}" height="${cell}" rx="4" fill="${fill}"${few ? ` opacity=".3"` : ""} data-tip="${tip}"/>`;
     });
   });
+  // outline today's row so it's easy to see what they usually do today
+  s += `<rect class="heat-today" x="${L - 2}" y="${T + today * cell - 1}" width="${W - L + 2}" height="${cell + 2}" rx="6"/>`;
   for (let h = 0; h < 24; h += 3) s += `<text x="${L + h * cw + cw / 2}" y="${T + 7 * cell + 16}" text-anchor="middle">${hh(h)}</text>`;
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${T + 7 * cell + 22}">${s}</svg></div>${sc.legend}`;
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${T + 7 * cell + 22}" overflow="visible">${s}</svg></div>${sc.legend}`;
 }
 
 function scoreRows(rows, { labelWidth = 130 } = {}) {
