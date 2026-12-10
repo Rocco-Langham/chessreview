@@ -66,7 +66,8 @@ function lineChart(s, { height = 240, empty } = {}) {
     <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg></div>`;
 }
 
-function columns(buckets, { height = 160, labelEvery = 1 } = {}) {
+function columns(buckets, { height = 160, labelEvery = 1, winColors = false } = {}) {
+  const sc = winColors ? winScale(buckets) : null;
   const W = 900, H = height, L = 30, R = 4, T = 8, B = 22;
   const max = Math.max(1, ...buckets.map((b) => b.n));
   const step = niceStep(max, 3);
@@ -78,42 +79,52 @@ function columns(buckets, { height = 160, labelEvery = 1 } = {}) {
   buckets.forEach((b, i) => {
     const x = L + i * bw + bw * 0.18, w = bw * 0.64;
     const h = (b.n / top) * (H - T - B);
-    const tip = `${b.label}: ${b.n} games${b.n ? ` · ${Math.round(b.score)}% score` : ""}`;
-    const col = b.n ? (b.score >= 55 ? "var(--win)" : b.score <= 45 ? "var(--loss)" : "#c3c7ce") : "transparent";
-    s += `<rect x="${x}" y="${H - B - h}" width="${w}" height="${Math.max(h, 0)}" rx="2" fill="${col}"/><rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-tip="${esc(tip)}"/>`;
+    const few = sc && sc.few(b);
+    const tip = sc
+      ? `${b.label}: ${b.n} game${b.n === 1 ? "" : "s"}${b.n ? ` · won ${Math.round(sc.winPct(b) * 100)}%${few ? " (too few games to judge)" : ""}` : ""}`
+      : `${b.label}: ${b.n} games${b.n ? ` · ${Math.round(b.score)}% score` : ""}`;
+    const col = !b.n ? "transparent" : sc ? sc.color(b) : b.score >= 55 ? "var(--win)" : b.score <= 45 ? "var(--loss)" : "#c3c7ce";
+    s += `<rect x="${x}" y="${H - B - h}" width="${w}" height="${Math.max(h, 0)}" rx="2" fill="${col}"${few ? ` opacity=".3"` : ""}/><rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-tip="${esc(tip)}"/>`;
     if (i % labelEvery === 0) s += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle">${esc(b.short || b.label)}</text>`;
   });
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div>`;
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div>${sc ? sc.legend : ""}`;
 }
 
 /** 0..1 -> one of four solid colours: red, yellow, green, blue (blue = best) */
 const HEAT_COLORS = ["#e5484d", "#f5c542", "#4caf50", "#3b82f6"];
 const heatBand = (t) => Math.min(3, Math.max(0, Math.floor(t * 4)));
 const heatColor = (t) => HEAT_COLORS[heatBand(t)];
+const HEAT_MIN = 3; // 2 games or fewer: too few to judge
+/** Shared win-% scale for "When they play" and "Score by hour": bands span this player's worst..best hour. */
+function winScale(cells) {
+  const winPct = (c) => (c.w || 0) / c.n;
+  const judged = cells.filter((c) => c.n >= HEAT_MIN).map(winPct);
+  const lo = judged.length ? Math.min(...judged) : 0, hi = judged.length ? Math.max(...judged) : 1;
+  const span = hi - lo || 1;
+  return {
+    winPct,
+    few: (c) => c.n > 0 && c.n < HEAT_MIN,
+    color: (c) => heatColor((winPct(c) - lo) / span),
+    legend: `<div class="heat-legend"><span class="heat-few"><i></i>${HEAT_MIN - 1} or fewer games</span>${HEAT_COLORS.map((col, i) => `<span class="heat-key"><i style="background:${col}"></i>${Math.round((lo + (span * i) / 4) * 100)}–${Math.round((lo + (span * (i + 1)) / 4) * 100)}%</span>`).join("")}</div>`,
+  };
+}
 
 function heatmap(heat) {
   const W = 900, cell = 28, L = 36, T = 2;
   const cw = (W - L) / 24;
+  const sc = winScale(heat.flat());
   let s = "";
-  // colour = win percentage, stretched over this player's own worst..best hour
-  // (hours with fewer than MIN games are too noisy to judge, so they're drawn faded)
-  const MIN = 3;
-  const winPct = (c) => (c.w || 0) / c.n;
-  const judged = heat.flat().filter((c) => c.n >= MIN).map(winPct);
-  const lo = judged.length ? Math.min(...judged) : 0, hi = judged.length ? Math.max(...judged) : 1;
-  const span = hi - lo || 1;
   heat.forEach((row, d) => {
     s += `<text x="${L - 8}" y="${T + d * cell + cell / 2 + 4}" text-anchor="end">${DAYS[d]}</text>`;
     row.forEach((c, h) => {
-      const few = c.n > 0 && c.n < MIN;
-      const fill = c.n ? heatColor((winPct(c) - lo) / span) : "var(--surface2)";
-      const tip = `${DAYS[d]} ${hh(h)} — ${c.n} game${c.n === 1 ? "" : "s"}${c.n ? ` · won ${Math.round(winPct(c) * 100)}%${few ? " (too few games to judge)" : ""}` : ""}`;
+      const few = sc.few(c);
+      const fill = c.n ? sc.color(c) : "var(--surface2)";
+      const tip = `${DAYS[d]} ${hh(h)} — ${c.n} game${c.n === 1 ? "" : "s"}${c.n ? ` · won ${Math.round(sc.winPct(c) * 100)}%${few ? " (too few games to judge)" : ""}` : ""}`;
       s += `<rect class="heat-cell" x="${L + h * cw}" y="${T + d * cell}" width="${cw}" height="${cell}" rx="4" fill="${fill}"${few ? ` opacity=".3"` : ""} data-tip="${tip}"/>`;
     });
   });
   for (let h = 0; h < 24; h += 3) s += `<text x="${L + h * cw + cw / 2}" y="${T + 7 * cell + 16}" text-anchor="middle">${hh(h)}</text>`;
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${T + 7 * cell + 22}">${s}</svg></div>
-    <div class="heat-legend"><span class="heat-few"><i></i>Under ${MIN} games</span>${HEAT_COLORS.map((col, i) => `<span class="heat-key"><i style="background:${col}"></i>${Math.round((lo + (span * i) / 4) * 100)}–${Math.round((lo + (span * (i + 1)) / 4) * 100)}%</span>`).join("")}</div>`;
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${T + 7 * cell + 22}">${s}</svg></div>${sc.legend}`;
 }
 
 function scoreRows(rows, { labelWidth = 130 } = {}) {

@@ -10,7 +10,7 @@ function tabStyle(a) {
   return `
     <div class="card"><h3>When they play <span class="muted">· win % by hour, your local time</span></h3>${heatmap(a.heat)}</div>
     <div class="grid g2">
-      <div class="card"><h3>Score by hour <span class="muted">· green good, red bad</span></h3>${columns(hourBuckets, { labelEvery: 3 })}</div>
+      <div class="card"><h3>Score by hour <span class="muted">· height = games, colour = win %</span></h3>${columns(hourBuckets, { labelEvery: 3, winColors: true })}</div>
       <div class="card"><h3>Against</h3>${scoreRows(a.diffBuckets, { labelWidth: 130 })}</div>
     </div>
     <div class="grid g3">
