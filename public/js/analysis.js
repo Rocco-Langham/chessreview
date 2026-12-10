@@ -61,12 +61,13 @@ function analyse(games) {
   out.lengthBuckets = lens.map(([label, test]) => ({ label, ...wdl(games.filter((g) => g.moves && test(g.moves))) }));
   out.avgMoves = avg(games.filter((g) => g.moves), (g) => g.moves);
 
-  const heat = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ n: 0, s: 0 })));
+  const heat = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ n: 0, s: 0, w: 0 })));
   const hours = Array.from({ length: 24 }, () => []);
   for (const g of games) {
     const d = new Date(g.end);
     const wd = (d.getDay() + 6) % 7;
     heat[wd][d.getHours()].n++;
+    if (g.outcome === "win") heat[wd][d.getHours()].w++;
     heat[wd][d.getHours()].s += g.outcome === "win" ? 1 : g.outcome === "draw" ? 0.5 : 0;
     hours[d.getHours()].push(g);
   }

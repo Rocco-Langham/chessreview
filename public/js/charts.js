@@ -86,7 +86,7 @@ function columns(buckets, { height = 160, labelEvery = 1 } = {}) {
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div>`;
 }
 
-/** 0..1 -> red -> yellow -> green -> blue (blue = the most games) */
+/** 0..1 -> red -> yellow -> green -> blue (blue = best) */
 const HEAT_STOPS = [[229, 72, 77], [245, 197, 66], [76, 175, 80], [59, 130, 246]];
 function heatColor(t) {
   const stops = HEAT_STOPS;
@@ -98,27 +98,27 @@ function heatColor(t) {
 
 function heatmap(heat) {
   const W = 900, cell = 28, L = 36, T = 2;
-  // colour by rank rather than raw count, so one very busy hour doesn't paint everything else red
-  const counts = heat.flat().map((c) => c.n).filter((n) => n > 0).sort((x, y) => x - y);
-  const rank = (n) => {
-    if (counts.length < 2) return 1;
-    let lo = 0, hi = 0;
-    for (const v of counts) { if (v < n) lo++; else if (v === n) hi++; }
-    return (lo + (hi - 1) / 2) / (counts.length - 1);
-  };
   const cw = (W - L) / 24;
   let s = "";
+  // colour = win percentage, stretched over this player's own worst..best hour
+  // (hours with fewer than MIN games are too noisy to judge, so they're drawn faded)
+  const MIN = 3;
+  const winPct = (c) => (c.w || 0) / c.n;
+  const judged = heat.flat().filter((c) => c.n >= MIN).map(winPct);
+  const lo = judged.length ? Math.min(...judged) : 0, hi = judged.length ? Math.max(...judged) : 1;
+  const span = hi - lo || 1;
   heat.forEach((row, d) => {
     s += `<text x="${L - 8}" y="${T + d * cell + cell / 2 + 4}" text-anchor="end">${DAYS[d]}</text>`;
     row.forEach((c, h) => {
-      const fill = c.n ? heatColor(rank(c.n)) : "var(--surface2)";
-      const tip = `${DAYS[d]} ${hh(h)} — ${c.n} game${c.n === 1 ? "" : "s"}${c.n ? ` · ${Math.round((c.s / c.n) * 100)}% score` : ""}`;
-      s += `<rect class="heat-cell" x="${L + h * cw}" y="${T + d * cell}" width="${cw}" height="${cell}" rx="4" fill="${fill}" data-tip="${tip}"/>`;
+      const few = c.n > 0 && c.n < MIN;
+      const fill = c.n ? heatColor((winPct(c) - lo) / span) : "var(--surface2)";
+      const tip = `${DAYS[d]} ${hh(h)} — ${c.n} game${c.n === 1 ? "" : "s"}${c.n ? ` · won ${Math.round(winPct(c) * 100)}%${few ? " (too few games to judge)" : ""}` : ""}`;
+      s += `<rect class="heat-cell" x="${L + h * cw}" y="${T + d * cell}" width="${cw}" height="${cell}" rx="4" fill="${fill}"${few ? ` opacity=".3"` : ""} data-tip="${tip}"/>`;
     });
   });
   for (let h = 0; h < 24; h += 3) s += `<text x="${L + h * cw + cw / 2}" y="${T + 7 * cell + 16}" text-anchor="middle">${hh(h)}</text>`;
   return `<div class="chart"><svg viewBox="0 0 ${W} ${T + 7 * cell + 22}">${s}</svg></div>
-    <div class="heat-legend"><span>Fewer games</span><i style="background:linear-gradient(90deg, ${HEAT_STOPS.map((c) => `rgb(${c.join(",")})`).join(", ")})"></i><span>More games</span></div>`;
+    <div class="heat-legend"><span class="heat-few"><i></i>Under ${MIN} games</span><span>Won ${Math.round(lo * 100)}%</span><i style="background:linear-gradient(90deg, ${HEAT_STOPS.map((c) => `rgb(${c.join(",")})`).join(", ")})"></i><span>Won ${Math.round(hi * 100)}%</span></div>`;
 }
 
 function scoreRows(rows, { labelWidth = 130 } = {}) {
