@@ -109,6 +109,17 @@ function tabCompare(a) {
     return cmpRow(CLASS_META[c].label, x?.last?.rating, y?.last?.rating, fmt, `best ${fmt(x?.best?.rating)}`, `best ${fmt(y?.best?.rating)}`);
   };
   const r = (o, k) => (o.n ? o[k] : null);
+  // average games per day across the whole period (for "all time": since their first game)
+  const perDay = (games) => {
+    if (!games.length) return null;
+    const now = Date.now(), DAY_MS = 86400000;
+    let since;
+    if (state.period === "all") since = games.reduce((m, g) => Math.min(m, g.end), Infinity);
+    else { const d = new Date(); since = new Date(d.getFullYear(), d.getMonth() - Number(state.period), d.getDate()).getTime(); }
+    return games.length / Math.max(1, (now - since) / DAY_MS);
+  };
+  const activeDays = (games) => new Set(games.map((g) => new Date(g.end).toDateString())).size;
+  const perDayTxt = (v) => (v >= 10 ? Math.round(v) : v.toFixed(1));
   const topOpening = (rows) => rows.filter((x) => x.name !== "Unknown")[0];
   const ow = [topOpening(a.openings.white), topOpening(b.openings.white)];
   const ob = [topOpening(a.openings.black), topOpening(b.openings.black)];
@@ -127,6 +138,7 @@ function tabCompare(a) {
         ${CLASSES.map(ratingRow).join("")}
         <div class="h2h-sec">This period · ${periodLabel()}${state.tclass !== "all" ? ` · ${CLASS_META[state.tclass].label}` : ""}</div>
         ${cmpRow("Games played", a.n, b.n, fmt, "", "", "none")}
+        ${cmpRow("Games per day", perDay(a.games), perDay(b.games), perDayTxt, a.n ? `played on ${activeDays(a.games)} days` : "", b.n ? `played on ${activeDays(b.games)} days` : "", "none")}
         ${cmpRow("Score", r(a, "score"), r(b, "score"), (v) => `${Math.round(v)}%`)}
         ${cmpRow("Performance rating", a.perf, b.perf, fmt)}
         ${cmpRow("Score as White", r(a.white, "score"), r(b.white, "score"), (v) => `${Math.round(v)}%`)}
