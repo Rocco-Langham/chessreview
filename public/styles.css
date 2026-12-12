@@ -1293,3 +1293,15 @@ details.dd-section:not([open]) summary::after { transform: rotate(-90deg); }
 /* Tilt on "How I can improve" (05 follow-up): same effect, a gentler angle (set in fx.js) */
 .improve-grid { perspective: 1200px; }
 .improve-card { position: relative; transition: rotate .45s cubic-bezier(.2,.8,.2,1), transform .2s ease, box-shadow .2s ease, border-color .15s; }
+
+/* Dropdown arrows, take 3 (02 follow-up): centred on the whole row (name + win/loss bar),
+   not just the name line. The arrow sits in the cell's left gutter; name and bar share an edge. */
+.rep-table tr:not(.sub) td:first-child { position: relative; padding-left: 24px; }
+.rep-table tr:not(.sub) td:first-child .caret { position: absolute; left: -6px; top: 50%; margin: 0; translate: 0 -50%; }
+.rep-table tr:not(.sub) td:first-child .rep-bar { margin-left: 0; }
+
+/* Magnetic button, take 3 (03 follow-up): it can move up to 65px, so let it float over
+   whatever is around it instead of being clipped by the search box or hidden under the boxes below */
+.home-search { position: relative; z-index: 5; }
+.home-search .search-big { overflow: visible; }
+.home-search .search-big button.magnetic { position: relative; z-index: 2; }

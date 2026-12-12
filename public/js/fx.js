@@ -8,10 +8,10 @@
   const on = () => fine.matches && !still.matches;
 
   // Buttons that lean towards the mouse when it comes close.
-  const MAGNETIC = ".home-search .search-big button, .profile-actions .btn-play";
-  const PULL_RADIUS = 110; // px around the button where it starts to pull
-  const PULL = 0.4;       // how far it follows (0..1)
-  const MAX_PULL = 25;    // px, the most it will move
+  const MAGNETIC = ".home-search .search-big button";
+  const PULL_RADIUS = 170; // px around the button where it starts to pull
+  const PULL = 0.5;       // how far it follows (0..1)
+  const MAX_PULL = 65;    // px, the most it will move
 
   // Small cards that tilt in 3D under the mouse.
   const TILT = ".feature, .home-players .player-card, button.open-tile, .improve-card";
@@ -31,9 +31,14 @@
 
     // magnetic buttons
     for (const el of document.querySelectorAll(MAGNETIC)) {
-      const r = el.getBoundingClientRect();
-      if (!r.width) continue;
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      // measure from where the button rests, not where it has already moved to
+      // (offsetLeft/Top ignore the "translate" this script adds)
+      const p = el.offsetParent;
+      if (!p || !el.offsetWidth) continue;
+      const pr = p.getBoundingClientRect();
+      const cx = pr.left + p.clientLeft + el.offsetLeft + el.offsetWidth / 2;
+      const cy = pr.top + p.clientTop + el.offsetTop + el.offsetHeight / 2;
+      const r = { width: el.offsetWidth, height: el.offsetHeight };
       const dx = mx - cx, dy = my - cy;
       const reach = Math.max(r.width, r.height) / 2 + PULL_RADIUS;
       const near = Math.hypot(dx, dy) < reach;
