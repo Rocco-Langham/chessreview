@@ -1,7 +1,7 @@
 /* ChessReview — "Games today" tile in the profile box: count, W/D/L, rating change, and live updates. */
 "use strict";
 
-const LIVE_EVERY_MS = 15_000; // how often to refresh the page's data while it is open
+const LIVE_EVERY_MS = 10_000; // how often to refresh the page's data while it is open
 
 function todayStart() {
   const d = new Date();
@@ -53,7 +53,7 @@ function todayTileHtml() {
     const n = today.filter((g) => g.timeClass === c).length;
     return n ? `${CLASS_META[c].label}: ${n} game${n > 1 ? "s" : ""}` : null;
   }).filter(Boolean);
-  const tip = (lines.length ? lines.join("\n") : "No games yet today") + `\n\nUpdates by itself every minute${state.todayChecked ? ` · last checked ${fmtTime(new Date(state.todayChecked))}` : ""}`;
+  const tip = (lines.length ? lines.join("\n") : "No games yet today") + `\n\nUpdates by itself every 10 seconds${state.todayChecked ? ` · last checked ${fmtTime(new Date(state.todayChecked))}` : ""}`;
   return `<div class="rating-today" data-tip="${esc(tip)}">
     <div class="today-label"><span class="live-dot" title="Live"></span>Games today</div>
     <div class="today-n">${today.length}</div>
@@ -87,10 +87,16 @@ function busyForRefresh() {
   return false;
 }
 
-/** Every 15 seconds: fetch the profile, ratings and this month's games again, and redraw what changed. */
-async function checkToday() {
-  if (liveBusy || !state.user || !state.profile || document.hidden || $("#report").classList.contains("hidden")) return;
+/**
+ * Every 10 seconds: fetch the profile, ratings and this month's games again, and redraw what changed.
+ * force (the "Reload latest games" button): skip the server's cache, run even if a check is already
+ * going, and resolve to how many new games turned up (or null if it failed).
+ */
+async function checkToday(force = false) {
+  if (!state.user || !state.profile || $("#report").classList.contains("hidden")) return null;
+  if (!force && (liveBusy || document.hidden)) return null;
   liveBusy = true;
+  let found = null;
   const user = state.user;
   try {
     const now = new Date();
@@ -98,9 +104,9 @@ async function checkToday() {
     const beforeGames = JSON.stringify((state.months.get(url) || []).map((g) => g.url));
     const beforeStats = JSON.stringify(state.stats);
     const [games, profile, stats] = await Promise.all([
-      loadMonth(url, user),
-      api(`player/${user}`).catch(() => null),
-      api(`player/${user}/stats`).catch(() => null),
+      loadMonth(url, user, force),
+      api(`player/${user}`, 4, force).catch(() => null),
+      api(`player/${user}/stats`, 4, force).catch(() => null),
     ]);
     if (state.user !== user) return;
     state.months.set(url, games);
@@ -109,6 +115,8 @@ async function checkToday() {
     if (stats) state.stats = stats;
     state.todayChecked = Date.now();
     const newGames = JSON.stringify(games.map((g) => g.url)) !== beforeGames;
+    const had = new Set(JSON.parse(beforeGames));
+    found = games.filter((g) => !had.has(g.url)).length;
     const newStats = JSON.stringify(state.stats) !== beforeStats;
     if (busyForRefresh()) { renderTodayTile(newGames); return; }
     window.quietRender = true;
@@ -120,6 +128,26 @@ async function checkToday() {
     if (newGames || newStats) renderTab();
   } catch { /* try again next time */ }
   finally { liveBusy = false; window.quietRender = false; }
+  return found;
+}
+
+/** "Reload latest games": check chess.com straight away, as often as you like. */
+async function reloadLatest() {
+  for (const d of document.querySelectorAll(".dropdown.open")) d.classList.toggle("open", false);
+  toast("Checking chess.com for new games…");
+  const n = await checkToday(true);
+  startLive(); // next automatic check is a full 10 seconds from now
+  toast(n == null ? "Couldn't reach chess.com, try again in a moment" : n ? `${n} new game${n > 1 ? "s" : ""} loaded` : "Up to date, no new games yet");
+}
+
+/** Small message at the bottom of the screen that fades away by itself. */
+function toast(text) {
+  let el = document.getElementById("toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.append(el); }
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.toggle("show", false), 2600);
 }
 
 function startLive() {

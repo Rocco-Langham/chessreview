@@ -138,7 +138,7 @@ function isFinishedArchive(url) {
 }
 
 /** Load one month of games for a user, from the browser cache when possible. */
-async function loadMonth(url, user) {
+async function loadMonth(url, user, fresh = false) {
   const key = `v${GAME_CACHE_VERSION}|${user}|${url}`;
   const finished = isFinishedArchive(url);
   if (finished) {
@@ -150,7 +150,7 @@ async function loadMonth(url, user) {
   }
   let data;
   try {
-    data = await api(url.split("/pub/")[1]);
+    data = await api(url.split("/pub/")[1], 4, fresh);
   } catch (err) {
     if (err.status === 404) return [];
     throw err;

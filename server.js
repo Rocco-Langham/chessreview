@@ -43,7 +43,8 @@ function isFinishedMonth(apiPath) {
 
 function ttlFor(apiPath) {
   if (isFinishedMonth(apiPath)) return 30 * 24 * 60 * 60_000;
-  if (/games\/\d{4}\/\d{2}$/.test(apiPath)) return 15_000; // current month: short, so the page's 15-second refresh sees new games
+  if (/games\/\d{4}\/\d{2}$/.test(apiPath)) return 8_000; // current month: short, so the page's 10-second refresh sees new games
+  if (/^player\/[^/]+\/stats$/.test(apiPath)) return 8_000; // ratings change after every game
   if (apiPath.startsWith("country/")) return 7 * 24 * 60 * 60_000;
   return 5 * 60_000;
 }
@@ -158,7 +159,7 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-async function handleApi(req, res, apiPath) {
+async function handleApi(req, res, apiPath, fresh = false) {
   // Only allow the read-only public API shapes we use.
   if (!/^(player\/[a-z0-9_-]+(\/stats|\/games\/archives|\/games\/\d{4}\/\d{2})?|country\/[A-Z]{2,3})$/i.test(apiPath)) {
     return send(res, 400, JSON.stringify({ error: "Unsupported API path" }), MIME[".json"]);
@@ -166,7 +167,10 @@ async function handleApi(req, res, apiPath) {
   apiPath = apiPath.replace(/^player\/([^/]+)/, (_, u) => "player/" + u.toLowerCase());
 
   const hit = cacheGet(apiPath);
-  if (hit && hit.fresh) return send(res, hit.entry.status, hit.entry.body, MIME[".json"], { "Cache-Control": "no-store", "X-Cache": "hit" });
+  // ?fresh=1 ("Reload latest games"): skip the cache for things that can change.
+  // It still counts towards the per-visitor limit below.
+  const canChange = !isFinishedMonth(apiPath) && apiPath.startsWith("player/");
+  if (hit && hit.fresh && !(fresh && canChange)) return send(res, hit.entry.status, hit.entry.body, MIME[".json"], { "Cache-Control": "no-store", "X-Cache": "hit" });
 
   let p = pending.get(apiPath);
   if (!p) {
@@ -221,9 +225,9 @@ function send(res, status, body, type, extra = {}) {
 
 const server = http.createServer((req, res) => {
   if (req.method !== "GET") return send(res, 405, "Method not allowed", "text/plain");
-  const { pathname } = new URL(req.url, "http://localhost");
+  const { pathname, searchParams } = new URL(req.url, "http://localhost");
   if (pathname.startsWith("/api/")) {
-    return handleApi(req, res, pathname.slice(5)).catch((err) => {
+    return handleApi(req, res, pathname.slice(5), searchParams.get("fresh") === "1").catch((err) => {
       console.error(err);
       send(res, 500, JSON.stringify({ error: "Server error" }), MIME[".json"]);
     });

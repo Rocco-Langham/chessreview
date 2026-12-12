@@ -71,7 +71,7 @@ function renderProfile() {
       </div>
     </div>
     ${ratings.length ? `<div class="ratings">${ratings.join("")}</div>` : ""}`;
-  $("#refreshData").onclick = () => { state.user = null; loadUser(p.username.toLowerCase()); };
+  $("#refreshData").onclick = reloadLatest;
 }
 
 function renderReport() {

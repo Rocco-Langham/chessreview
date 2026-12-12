@@ -74,9 +74,10 @@ function fmtLine(plies, from = 0) {
 // =====================================================================
 // API
 // =====================================================================
-async function api(path, tries = 4) {
+/** fresh: ask the server to skip its short cache (used by "Reload latest games"). */
+async function api(path, tries = 4, fresh = false) {
   for (let i = 0; ; i++) {
-    const res = await fetch("/api/" + path);
+    const res = await fetch("/api/" + path + (fresh ? "?fresh=1" : ""));
     let data = null;
     try { data = await res.json(); } catch { /* ignore */ }
     if (res.ok) return data;
