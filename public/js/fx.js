@@ -9,13 +9,14 @@
 
   // Buttons that lean towards the mouse when it comes close.
   const MAGNETIC = ".home-search .search-big button, .profile-actions .btn-play";
-  const PULL_RADIUS = 90; // px around the button where it starts to pull
-  const PULL = 0.35;      // how far it follows (0..1)
-  const MAX_PULL = 10;    // px, the most it will move
+  const PULL_RADIUS = 110; // px around the button where it starts to pull
+  const PULL = 0.4;       // how far it follows (0..1)
+  const MAX_PULL = 25;    // px, the most it will move
 
   // Small cards that tilt in 3D under the mouse.
-  const TILT = ".feature, .home-players .player-card, button.open-tile";
+  const TILT = ".feature, .home-players .player-card, button.open-tile, .improve-card";
   const MAX_TILT = 9; // degrees
+  const BIG_TILT = 5; // degrees, for the bigger "How I can improve" cards
 
   let mx = -1, my = -1, queued = false, lastTilt = null;
   const root = document.documentElement;
@@ -54,7 +55,7 @@
       const amount = Math.min(1, Math.hypot(nx, ny) * 2);
       card.classList.add("tilt", "tilting");
       // rotate around the axis at right angles to the mouse, so the near edge dips towards you
-      card.style.rotate = `${(-ny).toFixed(3)} ${nx.toFixed(3)} 0 ${(amount * MAX_TILT).toFixed(2)}deg`;
+      card.style.rotate = `${(-ny).toFixed(3)} ${nx.toFixed(3)} 0 ${(amount * (card.matches(".improve-card") ? BIG_TILT : MAX_TILT)).toFixed(2)}deg`;
       card.style.setProperty("--gx", `${((nx + 0.5) * 100).toFixed(1)}%`);
       card.style.setProperty("--gy", `${((ny + 0.5) * 100).toFixed(1)}%`);
       lastTilt = card;

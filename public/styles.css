@@ -1279,3 +1279,17 @@ details.dd-section:not([open]) summary::after { transform: rotate(-90deg); }
 :root[data-theme="dark"] .tilt::after { background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.12), transparent 60%); }
 .tilt.tilting::after { opacity: 1; }
 @media (max-width: 560px) { .home-players .player-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* Openings, 02 follow-up: wider Repertoire column (42% instead of a third).
+   The tiles above use the same first-column width so their edges still line up. */
+@media (min-width: 901px) {
+  .open-layout { grid-template-columns: calc((100% - 24px) * 0.42) minmax(0, 1fr); }
+  .open-layout > .open-detail-card { grid-column: auto; }
+}
+@media (min-width: 901px) {
+  .open-tiles { grid-template-columns: calc((100% - 24px) * 0.42) minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* Tilt on "How I can improve" (05 follow-up): same effect, a gentler angle (set in fx.js) */
+.improve-grid { perspective: 1200px; }
+.improve-card { position: relative; transition: rotate .45s cubic-bezier(.2,.8,.2,1), transform .2s ease, box-shadow .2s ease, border-color .15s; }
