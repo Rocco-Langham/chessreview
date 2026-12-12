@@ -1225,3 +1225,57 @@ details.dd-section[open] summary { margin-bottom: 6px; }
 /* variation rows line up under the opening name, past the arrow button */
 .rep-table tr.sub td:first-child { padding-left: 46px; }
 .rep-table tr.sub .ellipsis { display: block; }
+
+/* Dropdown arrows, take 2: no box, just a slim chevron that matches the text,
+   with an invisible 28px click area so they stay easy to hit */
+.caret { width: 28px; height: 28px; margin: -6px 2px -6px -8px; background: transparent; color: var(--muted); border-radius: 50%; }
+.caret::before { width: 12px; height: 12px; }
+.caret:hover { background: var(--hover); color: var(--text); }
+.caret.open { background: transparent; color: var(--text); }
+details.dd-section summary::after {
+  width: 20px; height: 20px; background-color: transparent; background-size: 12px; border-radius: 50%; opacity: .8;
+  transition: transform .18s ease;
+}
+details.dd-section summary:hover::after { background-color: transparent; opacity: 1; }
+details.dd-section:not([open]) summary::after { transform: rotate(-90deg); }
+.rep-table tr.sub td:first-child { padding-left: 30px; }
+
+/* Home "Try a famous player": two equal columns that never grow past the box
+   (long names like magnuscarlsen used to push the right-hand cards out) */
+.home-players .player-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home-players .player-card { min-width: 0; }
+.home-players .pc-ratings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.home-players .pc-ratings span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* =====================================================================
+   POINTER EFFECTS (js/fx.js): magnetic buttons, cursor spotlight, tilt cards
+   ===================================================================== */
+/* magnetic buttons glide back when the mouse leaves; "translate" stacks with the press-in scale */
+.magnetic { transition: translate .35s cubic-bezier(.2,.8,.2,1), transform .12s ease, background-color .15s, filter .15s; will-change: translate; }
+
+/* cursor spotlight: a soft glow in the current gradient colour, drawn behind the boxes */
+@keyframes gradDrift2 { 0% { background-position: 0 0, 0% 0%; } 100% { background-position: 0 0, 100% 100%; } }
+:root { --sx: -1000px; --sy: -1000px; }
+:root[data-gradient] body {
+  background-image:
+    radial-gradient(520px circle at var(--sx) var(--sy), color-mix(in srgb, var(--g2) 30%, transparent), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--g1) 34%, transparent), color-mix(in srgb, var(--g2) 22%, transparent) 40%, color-mix(in srgb, var(--g3) 30%, transparent));
+  background-size: 100% 100%, 200% 200%; background-attachment: fixed, fixed; background-repeat: no-repeat;
+  animation: gradDrift2 24s ease-in-out infinite alternate;
+}
+:root[data-gradient][data-theme="dark"] body {
+  background-image:
+    radial-gradient(520px circle at var(--sx) var(--sy), color-mix(in srgb, var(--g2) 26%, transparent), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--g1) 26%, transparent), color-mix(in srgb, var(--g2) 14%, transparent) 40%, color-mix(in srgb, var(--g3) 24%, transparent));
+}
+
+/* tilt cards: depth comes from the parent, the tilt itself from the "rotate" property */
+.feature-grid, .home-players .player-cards, .open-tiles { perspective: 900px; }
+.feature, .home-players .player-card, button.open-tile { position: relative; transition: rotate .45s cubic-bezier(.2,.8,.2,1), transform .2s ease, box-shadow .2s ease, border-color .15s; }
+.tilt.tilting { transition: rotate .08s linear, transform .2s ease, box-shadow .2s ease, border-color .15s; box-shadow: var(--shadow-lg); }
+/* a light sheen that follows the mouse across the card */
+.tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.35), transparent 60%); }
+:root[data-theme="dark"] .tilt::after { background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.12), transparent 60%); }
+.tilt.tilting::after { opacity: 1; }
+@media (max-width: 560px) { .home-players .player-cards { grid-template-columns: minmax(0, 1fr); } }
