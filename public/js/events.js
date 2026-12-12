@@ -166,27 +166,10 @@ $("#themeBtn").addEventListener("click", () => {
   try { localStorage.setItem("cr.theme", t); } catch { /* ignore */ }
 });
 
-// Colour gradient picker (Solar Flare, Lemon Lime Soda, Glacier, Ultra Violet), remembered in this browser.
+// Gradients are always on and glide to the next one every 30 seconds (CSS animates the colour change).
 (function () {
-  const menu = $("#gradMenu"), btn = $("#gradBtn");
-  const setOpen = (o) => { menu.classList.toggle("open", o); btn.setAttribute("aria-expanded", o); };
-  const mark = () => {
-    const g = document.documentElement.dataset.gradient || "none";
-    for (const b of menu.querySelectorAll("[data-grad]")) b.setAttribute("aria-checked", b.dataset.grad === g);
-  };
-  mark();
-  btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!menu.classList.contains("open")); });
-  menu.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-grad]");
-    if (!b) return;
-    const root = document.documentElement, g = b.dataset.grad;
-    root.classList.add("theme-fade");
-    if (g === "none") delete root.dataset.gradient; else root.dataset.gradient = g;
-    setTimeout(() => root.classList.remove("theme-fade"), 450);
-    try { localStorage.setItem("cr.gradient", g); } catch { /* ignore */ }
-    mark();
-    setOpen(false);
-  });
-  document.addEventListener("click", (e) => { if (!menu.contains(e.target)) setOpen(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+  const G = ["solar", "lemon", "glacier", "violet"], EVERY = 30_000;
+  const apply = () => { document.documentElement.dataset.gradient = G[Math.floor(Date.now() / EVERY) % G.length]; };
+  apply();
+  setTimeout(() => { apply(); setInterval(apply, EVERY); }, EVERY - (Date.now() % EVERY) + 50);
 })();

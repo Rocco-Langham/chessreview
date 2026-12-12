@@ -1135,45 +1135,58 @@ html.theme-fade, html.theme-fade * { transition: background-color .4s ease, colo
 .chart .heat-today-label { fill: var(--text); font-weight: 700; }
 
 /* =====================================================================
-   GRADIENTS — picked from the palette button; leaves win/loss colours alone
+   GRADIENTS — always on, rotating (see events.js); win/loss colours untouched
    ===================================================================== */
-:root[data-gradient="solar"]   { --g1: #f12711; --g2: #f37335; --g3: #f5af19; --grad-ink: #2a0e00; }
-:root[data-gradient="lemon"]   { --g1: #f9f871; --g2: #a8e063; --g3: #56ab2f; --grad-ink: #142400; }
-:root[data-gradient="glacier"] { --g1: #c9f1ff; --g2: #74c0fc; --g3: #4f7cff; --grad-ink: #06223f; }
-:root[data-gradient="violet"]  { --g1: #5f4b8b; --g2: #8e54e9; --g3: #c471ed; --grad-ink: #ffffff; }
+/* registered so the browser can animate from one gradient to the next */
+@property --g1 { syntax: "<color>"; inherits: true; initial-value: #8e54e9; }
+@property --g2 { syntax: "<color>"; inherits: true; initial-value: #8e54e9; }
+@property --g3 { syntax: "<color>"; inherits: true; initial-value: #8e54e9; }
+@property --grad-ink { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+:root { transition: --g1 4s ease, --g2 4s ease, --g3 4s ease, --grad-ink 4s ease; }
+:root[data-gradient="solar"]   { --g1: #ff1e56; --g2: #ff5f1f; --g3: #ffb800; --grad-ink: #ffffff; }
+:root[data-gradient="lemon"]   { --g1: #e8ff1a; --g2: #7ddc1f; --g3: #00b86b; --grad-ink: #0d2200; }
+:root[data-gradient="glacier"] { --g1: #7ef9ff; --g2: #2fa8ff; --g3: #3d4bff; --grad-ink: #ffffff; }
+:root[data-gradient="violet"]  { --g1: #ff3cac; --g2: #8b3dff; --g3: #4b1fd1; --grad-ink: #ffffff; }
 :root[data-gradient] { --grad: linear-gradient(135deg, var(--g1), var(--g2), var(--g3)); }
 
-/* soft wash of colour across the top of the page */
+/* the whole page washes in colour, slowly drifting */
+@keyframes gradDrift { 0% { background-position: 0% 0%; } 100% { background-position: 100% 100%; } }
 :root[data-gradient] body {
-  background-image: linear-gradient(160deg, color-mix(in srgb, var(--g1) 16%, transparent), color-mix(in srgb, var(--g3) 9%, transparent) 38%, transparent 62%);
-  background-attachment: fixed; background-repeat: no-repeat;
+  background-image: linear-gradient(135deg,
+    color-mix(in srgb, var(--g1) 34%, transparent),
+    color-mix(in srgb, var(--g2) 22%, transparent) 40%,
+    color-mix(in srgb, var(--g3) 30%, transparent));
+  background-size: 200% 200%; background-attachment: fixed;
+  animation: gradDrift 24s ease-in-out infinite alternate;
 }
 :root[data-gradient][data-theme="dark"] body {
-  background-image: linear-gradient(160deg, color-mix(in srgb, var(--g2) 18%, transparent), color-mix(in srgb, var(--g3) 8%, transparent) 38%, transparent 62%);
+  background-image: linear-gradient(135deg,
+    color-mix(in srgb, var(--g1) 26%, transparent),
+    color-mix(in srgb, var(--g2) 14%, transparent) 40%,
+    color-mix(in srgb, var(--g3) 24%, transparent));
 }
-/* gradient pieces: main buttons, logo, active menu item, title underline, progress, avatar ring */
-:root[data-gradient] .btn-play, :root[data-gradient] .home-search .search-big button { background: var(--grad); color: var(--grad-ink); }
-:root[data-gradient] .btn-play:hover { background: var(--grad); filter: brightness(1.06) saturate(1.1); }
-:root[data-gradient] .brand-mark, :root[data-gradient] .home-mark { background: var(--grad); color: var(--grad-ink); }
-:root[data-gradient] .tabs button.on { box-shadow: inset 3px 0 0 var(--g2), var(--shadow); }
-:root[data-gradient] .tabs button.on .ti { stroke: var(--g2); }
-:root[data-gradient] .page-title { position: relative; }
-:root[data-gradient] .page-title::after { content: ""; position: absolute; left: 0; bottom: -6px; width: 48px; height: 4px; border-radius: 4px; background: var(--grad); }
-:root[data-gradient] .progress div { background: var(--grad); }
-:root[data-gradient] .side .avatar { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--g2); }
+:root[data-gradient] .topbar { border-bottom: 0; box-shadow: inset 0 -3px 0 0 transparent; }
+:root[data-gradient] .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--grad); }
 
-/* the picker */
-.grad-menu { position: relative; }
-.grad-dot { width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(#f12711, #f5af19, #a8e063, #74c0fc, #8e54e9, #c471ed, #f12711); }
-:root[data-gradient] .grad-dot { background: var(--grad); }
-.grad-pop { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; width: 210px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); }
-.grad-menu.open .grad-pop { display: block; animation: popIn .18s ease-out both; transform-origin: top right; }
-.grad-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 10px 4px; }
-.grad-pop button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; background: none; border-radius: 8px; color: var(--text); font-size: 14px; text-align: left; }
-.grad-pop button:hover { background: var(--surface2); }
-.grad-pop button[aria-checked="true"] { font-weight: 600; }
-.grad-pop button[aria-checked="true"]::after { content: "✓"; margin-left: auto; color: var(--muted); }
-.grad-sw { width: 22px; height: 22px; border-radius: 7px; background: var(--sw); border: 1px solid var(--line); flex-shrink: 0; }
+/* every box gets a gradient outline */
+:root[data-gradient] .card, :root[data-gradient] .side {
+  border: 1.5px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--grad) border-box;
+}
+/* main buttons, logo, selected menu item, loading bars */
+:root[data-gradient] .btn-play, :root[data-gradient] .home-search .search-big button { background: var(--grad); color: var(--grad-ink); }
+:root[data-gradient] .btn-play:hover { background: var(--grad); filter: brightness(1.08) saturate(1.15); }
+:root[data-gradient] .brand-mark, :root[data-gradient] .home-mark { background: var(--grad); color: var(--grad-ink); }
+:root[data-gradient] .tabs button.on { background: var(--grad); color: var(--grad-ink); box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--g2) 70%, transparent); }
+:root[data-gradient] .tabs button.on .ti { stroke: var(--grad-ink); }
+:root[data-gradient] .progress div { background: var(--grad); }
+:root[data-gradient] .side .avatar { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--g2); }
+/* page title in gradient text, mixed with the text colour so it stays readable */
+:root[data-gradient] .page-title {
+  background: linear-gradient(90deg, var(--text), color-mix(in srgb, var(--g2) 80%, var(--text)) 55%, color-mix(in srgb, var(--g3) 80%, var(--text)));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
 /* phones: keep the top bar inside the screen (logo only, search box shrinks to fit) */
 @media (max-width: 560px) {
   .topbar .brand { font-size: 0; gap: 0; }
