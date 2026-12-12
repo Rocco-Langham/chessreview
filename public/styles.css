@@ -1311,3 +1311,32 @@ details.dd-section:not([open]) summary::after { transform: rotate(-90deg); }
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
   box-shadow: var(--shadow-lg); transition: opacity .2s, translate .2s; }
 #toast.show { opacity: 1; translate: -50% 0; }
+
+/* =====================================================================
+   RATING BOXES (08): an outline in each box's own colour that fades into
+   the current gradient; on hover a light runs round the edge
+   ===================================================================== */
+@property --rb-angle { syntax: "<angle>"; inherits: false; initial-value: 135deg; }
+@keyframes rbSpin { to { --rb-angle: 495deg; } }
+.ratings > .rating {
+  --rb: var(--c, var(--g2, var(--accent)));
+  border: 2px solid transparent;
+  background:
+    linear-gradient(color-mix(in srgb, var(--rb) 7%, var(--surface2)), color-mix(in srgb, var(--rb) 7%, var(--surface2))) padding-box,
+    conic-gradient(from var(--rb-angle),
+      var(--rb),
+      color-mix(in srgb, var(--g2, var(--rb)) 70%, transparent) 25%,
+      color-mix(in srgb, var(--rb) 25%, transparent) 50%,
+      color-mix(in srgb, var(--g3, var(--rb)) 70%, transparent) 75%,
+      var(--rb)) border-box;
+  transition: box-shadow .25s ease, translate .25s ease;
+}
+.ratings > .rating:hover {
+  translate: 0 -2px;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--rb) 28%, transparent), 0 0 0 1px color-mix(in srgb, var(--rb) 20%, transparent);
+  animation: rbSpin 2.4s linear infinite;
+}
+.ratings > .rating .value { color: color-mix(in srgb, var(--rb) 35%, var(--text)); }
+@media (prefers-reduced-motion: reduce) {
+  .ratings > .rating:hover { animation: none; translate: none; }
+}
