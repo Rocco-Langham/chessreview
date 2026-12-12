@@ -1194,3 +1194,34 @@ html.theme-fade, html.theme-fade * { transition: background-color .4s ease, colo
   .top-right { flex: 1; min-width: 0; justify-content: flex-end; }
   .topbar .search-small { flex: 1 1 90px; width: auto; min-width: 0; }
 }
+
+/* =====================================================================
+   BIGGER DROPDOWN ARROWS (Openings): real buttons with a clear chevron
+   ===================================================================== */
+.caret {
+  width: 30px; height: 30px; flex-shrink: 0; margin: -4px 8px -4px -4px; padding: 0;
+  display: inline-grid; place-items: center; border-radius: 8px; font-size: 0;
+  color: var(--muted); background: var(--surface2); transition: transform .18s ease, background-color .15s, color .15s;
+}
+.caret::before {
+  content: ""; width: 16px; height: 16px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.caret:hover { background: var(--line); color: var(--text); }
+.caret.open { transform: rotate(90deg); color: var(--accent); background: var(--accent-soft); }
+
+/* section headers ("Most common lines", "Recent games"...): the whole row is the button */
+details.dd-section summary { align-items: center; min-height: 40px; padding: 6px 8px; margin: 0 -8px; border-radius: 10px; transition: background-color .15s; }
+details.dd-section summary:hover { background: var(--surface2); color: var(--text); }
+details.dd-section summary::after {
+  content: ""; width: 28px; height: 28px; flex-shrink: 0; border-radius: 8px; background-color: var(--surface2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236a707c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-size: 16px; background-position: center; background-repeat: no-repeat;
+}
+details.dd-section summary:hover::after { background-color: var(--line); }
+details.dd-section[open] summary { margin-bottom: 6px; }
+.caret { color: var(--text); margin-right: 6px; }
+/* variation rows line up under the opening name, past the arrow button */
+.rep-table tr.sub td:first-child { padding-left: 46px; }
+.rep-table tr.sub .ellipsis { display: block; }

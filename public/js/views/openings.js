@@ -15,7 +15,7 @@ function tabOpenings(a) {
   const variationRows = (r) => {
     const vars = [...groupBy(r.list, "opening").entries()].map(([name, l]) => ({ name, ...wdl(l) })).sort((x, y) => y.n - x.n).slice(0, 6);
     const short = (name) => (name.startsWith(r.name + " ") ? "…" + name.slice(r.name.length) : name === r.name ? "Main line" : name);
-    return vars.map((v) => `<tr class="sub"><td><span class="ellipsis" title="${esc(v.name)}">${esc(short(v.name))}</span></td><td class="num">${v.n}</td><td>${wdlBar(v)}</td><td class="num">${scoreTxt(v)}</td></tr>`).join("");
+    return vars.map((v) => `<tr class="sub"><td><span class="ellipsis" title="${esc(v.name)}">${esc(short(v.name))}</span>${wdlBar(v, "rep-bar")}</td><td class="num">${v.n}</td><td class="num">${scoreTxt(v)}</td></tr>`).join("");
   };
 
   const list = `<div class="table-wrap"><table class="rep-table">
