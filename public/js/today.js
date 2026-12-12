@@ -103,6 +103,7 @@ async function checkToday(force = false) {
     const url = `https://api.chess.com/pub/player/${user}/games/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}`;
     const beforeGames = JSON.stringify((state.months.get(url) || []).map((g) => g.url));
     const beforeStats = JSON.stringify(state.stats);
+    const beforeProfile = JSON.stringify(state.profile);
     const [games, profile, stats] = await Promise.all([
       loadMonth(url, user, force),
       api(`player/${user}`, 4, force).catch(() => null),
@@ -118,6 +119,10 @@ async function checkToday(force = false) {
     const had = new Set(JSON.parse(beforeGames));
     found = games.filter((g) => !had.has(g.url)).length;
     const newStats = JSON.stringify(state.stats) !== beforeStats;
+    const newProfile = JSON.stringify(state.profile) !== beforeProfile;
+    // nothing changed: only refresh the "last checked" time on the Games today box,
+    // so the rest of the profile (and anything under the mouse) is left alone
+    if (!newGames && !newStats && !newProfile) { renderTodayTile(); return; }
     if (busyForRefresh()) { renderTodayTile(newGames); return; }
     window.quietRender = true;
     renderProfile();
