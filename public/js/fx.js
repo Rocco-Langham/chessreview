@@ -9,9 +9,9 @@
 
   // Buttons that lean towards the mouse when it comes close.
   const MAGNETIC = ".home-search .search-big button";
-  const PULL_RADIUS = 170; // px around the button where it starts to pull
+  const PULL_RADIUS = 240; // px around the button where it starts to pull
   const PULL = 0.5;       // how far it follows (0..1)
-  const MAX_PULL = 65;    // px, the most it will move
+  const MAX_PULL = 100;   // px, the most it will move
 
   // Small cards that tilt in 3D under the mouse.
   const TILT = ".feature, .home-players .player-card, button.open-tile, .improve-card";
