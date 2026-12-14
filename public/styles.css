@@ -1069,34 +1069,12 @@ button.open-tile:hover { border-color: var(--line-strong); transform: translateY
 @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes boardIn { from { opacity: 0; transform: translateY(16px) rotate(-1.5deg) scale(.97); } to { opacity: 1; transform: none; } }
 
-/* tab content: boxes rise in one after another */
-#tabBody.enter > *, #tabBody.enter > .grid > *, #tabBody.enter > .open-tiles > *, #tabBody.enter > .open-layout > *,
-#tabBody.enter > .wrap-grid > *, #tabBody.enter > .improve-grid > *, #tabBody.enter > .tips > * { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
-#tabBody.enter > :nth-child(2) { animation-delay: .06s; } #tabBody.enter > :nth-child(3) { animation-delay: .12s; }
-#tabBody.enter > :nth-child(4) { animation-delay: .18s; } #tabBody.enter > :nth-child(5) { animation-delay: .24s; }
-#tabBody.enter > :nth-child(n+6) { animation-delay: .3s; }
-#tabBody.enter > * > :nth-child(2) { animation-delay: .1s; } #tabBody.enter > * > :nth-child(3) { animation-delay: .16s; }
-#tabBody.enter > * > :nth-child(4) { animation-delay: .22s; } #tabBody.enter > * > :nth-child(n+5) { animation-delay: .28s; }
-.page-title { animation: fadeIn .35s ease-out both; }
 
 /* charts draw themselves; result bars grow from the left */
 #tabBody.enter .chart-line { stroke-dasharray: 1; animation: drawLine 1.3s .25s cubic-bezier(.4,0,.2,1) both; }
 #tabBody.enter .chart-area { animation: fadeIn .8s .9s both; }
 #tabBody.enter .wdl, #tabBody.enter .bar-row .fill, #tabBody.enter .prob-fill { animation: growX .9s .3s cubic-bezier(.2,.8,.2,1) both; }
 #tabBody.enter .chart rect[rx], #tabBody.enter .heat-cell { animation: fadeIn .6s .35s both; }
-
-/* sidebar and home page */
-#report:not(.hidden) .side, #landing:not(.hidden) .side { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
-#landing:not(.hidden) .report-main > *, #landing:not(.hidden) .grid > *, #landing:not(.hidden) .feature-grid > * { animation: rise .55s cubic-bezier(.2,.8,.2,1) both; }
-#landing:not(.hidden) .report-main > :nth-child(2) { animation-delay: .06s; }
-#landing:not(.hidden) .grid > :nth-child(1) { animation-delay: .14s; } #landing:not(.hidden) .grid > :nth-child(2) { animation-delay: .2s; }
-#landing:not(.hidden) .feature-grid > :nth-child(1) { animation-delay: .28s; } #landing:not(.hidden) .feature-grid > :nth-child(2) { animation-delay: .32s; }
-#landing:not(.hidden) .feature-grid > :nth-child(3) { animation-delay: .36s; } #landing:not(.hidden) .feature-grid > :nth-child(4) { animation-delay: .4s; }
-#landing:not(.hidden) .feature-grid > :nth-child(5) { animation-delay: .44s; } #landing:not(.hidden) .feature-grid > :nth-child(6) { animation-delay: .48s; }
-#landing:not(.hidden) #heroBoard { animation: boardIn .8s .2s cubic-bezier(.2,.8,.2,1) both; }
-.home-demo .float-card { animation: rise .5s both, floaty 5s ease-in-out 1s infinite; }
-.home-demo .fc-1 { animation-delay: .7s, 1.2s; } .home-demo .fc-2 { animation-delay: .85s, 2.4s; } .home-demo .fc-3 { animation-delay: 1s, 3.6s; }
-.home-mark { transition: transform .3s cubic-bezier(.2,.8,.2,1.4); } .home-brand:hover .home-mark { transform: rotate(-12deg) scale(1.06); }
 
 /* hovers */
 .card, .open-tile, .feature, .player-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background-color .2s ease; }
@@ -1133,59 +1111,6 @@ html.theme-fade, html.theme-fade * { transition: background-color .4s ease, colo
 .heat-legend > span { white-space: nowrap; flex-shrink: 0; }
 .chart .heat-today { fill: none; stroke: var(--text); stroke-width: 2; pointer-events: none; }
 .chart .heat-today-label { fill: var(--text); font-weight: 700; }
-
-/* =====================================================================
-   GRADIENTS — always on, rotating (see events.js); win/loss colours untouched
-   ===================================================================== */
-/* registered so the browser can animate from one gradient to the next */
-@property --g1 { syntax: "<color>"; inherits: true; initial-value: #8e54e9; }
-@property --g2 { syntax: "<color>"; inherits: true; initial-value: #8e54e9; }
-@property --g3 { syntax: "<color>"; inherits: true; initial-value: #8e54e9; }
-@property --grad-ink { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
-:root { transition: --g1 4s ease, --g2 4s ease, --g3 4s ease, --grad-ink 4s ease; }
-:root[data-gradient="solar"]   { --g1: #ff1e56; --g2: #ff5f1f; --g3: #ffb800; --grad-ink: #ffffff; }
-:root[data-gradient="lemon"]   { --g1: #e8ff1a; --g2: #7ddc1f; --g3: #00b86b; --grad-ink: #0d2200; }
-:root[data-gradient="glacier"] { --g1: #7ef9ff; --g2: #2fa8ff; --g3: #3d4bff; --grad-ink: #ffffff; }
-:root[data-gradient="violet"]  { --g1: #ff3cac; --g2: #8b3dff; --g3: #4b1fd1; --grad-ink: #ffffff; }
-:root[data-gradient] { --grad: linear-gradient(135deg, var(--g1), var(--g2), var(--g3)); }
-
-/* the whole page washes in colour, slowly drifting */
-@keyframes gradDrift { 0% { background-position: 0% 0%; } 100% { background-position: 100% 100%; } }
-:root[data-gradient] body {
-  background-image: linear-gradient(135deg,
-    color-mix(in srgb, var(--g1) 34%, transparent),
-    color-mix(in srgb, var(--g2) 22%, transparent) 40%,
-    color-mix(in srgb, var(--g3) 30%, transparent));
-  background-size: 200% 200%; background-attachment: fixed;
-  animation: gradDrift 24s ease-in-out infinite alternate;
-}
-:root[data-gradient][data-theme="dark"] body {
-  background-image: linear-gradient(135deg,
-    color-mix(in srgb, var(--g1) 26%, transparent),
-    color-mix(in srgb, var(--g2) 14%, transparent) 40%,
-    color-mix(in srgb, var(--g3) 24%, transparent));
-}
-:root[data-gradient] .topbar { border-bottom: 0; box-shadow: inset 0 -3px 0 0 transparent; }
-:root[data-gradient] .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--grad); }
-
-/* every box gets a gradient outline */
-:root[data-gradient] .card, :root[data-gradient] .side {
-  border: 1.5px solid transparent;
-  background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--grad) border-box;
-}
-/* main buttons, logo, selected menu item, loading bars */
-:root[data-gradient] .btn-play, :root[data-gradient] .home-search .search-big button { background: var(--grad); color: var(--grad-ink); }
-:root[data-gradient] .btn-play:hover { background: var(--grad); filter: brightness(1.08) saturate(1.15); }
-:root[data-gradient] .brand-mark, :root[data-gradient] .home-mark { background: var(--grad); color: var(--grad-ink); }
-:root[data-gradient] .tabs button.on { background: var(--grad); color: var(--grad-ink); box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--g2) 70%, transparent); }
-:root[data-gradient] .tabs button.on .ti { stroke: var(--grad-ink); }
-:root[data-gradient] .progress div { background: var(--grad); }
-:root[data-gradient] .side .avatar { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--g2); }
-/* page title in gradient text, mixed with the text colour so it stays readable */
-:root[data-gradient] .page-title {
-  background: linear-gradient(90deg, var(--text), color-mix(in srgb, var(--g2) 80%, var(--text)) 55%, color-mix(in srgb, var(--g3) 80%, var(--text)));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
 
 /* phones: keep the top bar inside the screen (logo only, search box shrinks to fit) */
 @media (max-width: 560px) {
@@ -1247,37 +1172,6 @@ details.dd-section:not([open]) summary::after { transform: rotate(-90deg); }
 .home-players .pc-ratings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .home-players .pc-ratings span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* =====================================================================
-   POINTER EFFECTS (js/fx.js): magnetic buttons, cursor spotlight, tilt cards
-   ===================================================================== */
-/* magnetic buttons glide back when the mouse leaves; "translate" stacks with the press-in scale */
-.magnetic { transition: translate .35s cubic-bezier(.2,.8,.2,1), transform .12s ease, background-color .15s, filter .15s; will-change: translate; }
-
-/* cursor spotlight: a soft glow in the current gradient colour, drawn behind the boxes */
-@keyframes gradDrift2 { 0% { background-position: 0 0, 0% 0%; } 100% { background-position: 0 0, 100% 100%; } }
-:root { --sx: -1000px; --sy: -1000px; }
-:root[data-gradient] body {
-  background-image:
-    radial-gradient(520px circle at var(--sx) var(--sy), color-mix(in srgb, var(--g2) 30%, transparent), transparent 70%),
-    linear-gradient(135deg, color-mix(in srgb, var(--g1) 34%, transparent), color-mix(in srgb, var(--g2) 22%, transparent) 40%, color-mix(in srgb, var(--g3) 30%, transparent));
-  background-size: 100% 100%, 200% 200%; background-attachment: fixed, fixed; background-repeat: no-repeat;
-  animation: gradDrift2 24s ease-in-out infinite alternate;
-}
-:root[data-gradient][data-theme="dark"] body {
-  background-image:
-    radial-gradient(520px circle at var(--sx) var(--sy), color-mix(in srgb, var(--g2) 26%, transparent), transparent 70%),
-    linear-gradient(135deg, color-mix(in srgb, var(--g1) 26%, transparent), color-mix(in srgb, var(--g2) 14%, transparent) 40%, color-mix(in srgb, var(--g3) 24%, transparent));
-}
-
-/* tilt cards: depth comes from the parent, the tilt itself from the "rotate" property */
-.feature-grid, .home-players .player-cards, .open-tiles { perspective: 900px; }
-.feature, .home-players .player-card, button.open-tile { position: relative; transition: rotate .45s cubic-bezier(.2,.8,.2,1), transform .2s ease, box-shadow .2s ease, border-color .15s; }
-.tilt.tilting { transition: rotate .08s linear, transform .2s ease, box-shadow .2s ease, border-color .15s; box-shadow: var(--shadow-lg); }
-/* a light sheen that follows the mouse across the card */
-.tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.35), transparent 60%); }
-:root[data-theme="dark"] .tilt::after { background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.12), transparent 60%); }
-.tilt.tilting::after { opacity: 1; }
 @media (max-width: 560px) { .home-players .player-cards { grid-template-columns: minmax(0, 1fr); } }
 
 /* Openings, 02 follow-up: wider Repertoire column (42% instead of a third).
@@ -1290,21 +1184,11 @@ details.dd-section:not([open]) summary::after { transform: rotate(-90deg); }
   .open-tiles { grid-template-columns: calc((100% - 24px) * 0.42) minmax(0, 1fr) minmax(0, 1fr); }
 }
 
-/* Tilt on "How I can improve" (05 follow-up): same effect, a gentler angle (set in fx.js) */
-.improve-grid { perspective: 1200px; }
-.improve-card { position: relative; transition: rotate .45s cubic-bezier(.2,.8,.2,1), transform .2s ease, box-shadow .2s ease, border-color .15s; }
-
 /* Dropdown arrows, take 3 (02 follow-up): centred on the whole row (name + win/loss bar),
    not just the name line. The arrow sits in the cell's left gutter; name and bar share an edge. */
 .rep-table tr:not(.sub) td:first-child { position: relative; padding-left: 24px; }
 .rep-table tr:not(.sub) td:first-child .caret { position: absolute; left: -6px; top: 50%; margin: 0; translate: 0 -50%; }
 .rep-table tr:not(.sub) td:first-child .rep-bar { margin-left: 0; }
-
-/* Magnetic button, take 3 (03 follow-up): it can move up to 65px, so let it float over
-   whatever is around it instead of being clipped by the search box or hidden under the boxes below */
-.home-search { position: relative; z-index: 5; }
-.home-search .search-big { overflow: visible; }
-.home-search .search-big button.magnetic { position: relative; z-index: 2; }
 
 /* "Reload latest games" message (07) */
 #toast { position: fixed; left: 50%; bottom: 24px; z-index: 100; translate: -50% 12px; opacity: 0; pointer-events: none;
@@ -1312,31 +1196,193 @@ details.dd-section:not([open]) summary::after { transform: rotate(-90deg); }
   box-shadow: var(--shadow-lg); transition: opacity .2s, translate .2s; }
 #toast.show { opacity: 1; translate: -50% 0; }
 
+
 /* =====================================================================
-   RATING BOXES (08): an outline in each box's own colour that fades into
-   the current gradient; on hover a light runs round the edge
+   SCORESHEET — the look of a tournament score sheet: cool paper, ballpoint
+   ink, a carbon-copy yellow highlighter, ruled lines. One family (Archivo),
+   in two widths: expanded for titles and big numbers, normal for the rest.
    ===================================================================== */
-@property --rb-angle { syntax: "<angle>"; inherits: false; initial-value: 135deg; }
-@keyframes rbSpin { to { --rb-angle: 495deg; } }
-.ratings > .rating {
-  --rb: var(--c, var(--g2, var(--accent)));
-  border: 2px solid transparent;
-  background:
-    linear-gradient(color-mix(in srgb, var(--rb) 7%, var(--surface2)), color-mix(in srgb, var(--rb) 7%, var(--surface2))) padding-box,
-    conic-gradient(from var(--rb-angle),
-      var(--rb),
-      color-mix(in srgb, var(--g2, var(--rb)) 70%, transparent) 25%,
-      color-mix(in srgb, var(--rb) 25%, transparent) 50%,
-      color-mix(in srgb, var(--g3, var(--rb)) 70%, transparent) 75%,
-      var(--rb)) border-box;
-  transition: box-shadow .25s ease, translate .25s ease;
+:root {
+  --bg: #f7f8f5;
+  --surface: #ffffff;
+  --surface2: #eff1f4;
+  --hover: #e7eaf0;
+  --line: #dde1e8;
+  --line-soft: #eaedf2;
+  --line-strong: #b9c0cd;
+  --text: #141a33;
+  --text-hover: #26305a;
+  --muted: #5d6580;
+  --ink: #1c2e7a;
+  --accent: #2440a8;
+  --accent-soft: rgba(36, 64, 168, .08);
+  --accent-line: rgba(36, 64, 168, .28);
+  --mark: #f5dc5a;
+  --mark-solid: #f5dc5a;
+  --win: #2e7d4f;
+  --loss: #d7263d;
+  --draw: #8a90a3;
+  --gold: #a77f00;
+  --blue: #3550b8;
+  --purple: #5b45b0;
+  --blue-soft: rgba(53, 80, 184, .08); --blue-line: rgba(53, 80, 184, .28);
+  --gold-soft: #fbf3cf;
+  --loss-soft: #fbe6e9;
+  --warn-bg: #fbf3cf; --warn-line: #ecd77a; --warn-text: #5c4600;
+  --topbar: rgba(247, 248, 245, .9);
+  --radius: 10px;
+  --shadow: none;
+  --shadow-lg: 0 18px 40px -18px rgba(20, 26, 51, .35);
+  --wide: 125%;
+  font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-feature-settings: "tnum" 1;
 }
-.ratings > .rating:hover {
-  translate: 0 -2px;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--rb) 28%, transparent), 0 0 0 1px color-mix(in srgb, var(--rb) 20%, transparent);
-  animation: rbSpin 2.4s linear infinite;
+:root[data-theme="dark"] {
+  --bg: #0f1526;
+  --surface: #161e33;
+  --surface2: #1d2640;
+  --hover: #232d4a;
+  --line: #2a3555;
+  --line-soft: #222b47;
+  --line-strong: #3d4a70;
+  --text: #e9ecf4;
+  --text-hover: #ffffff;
+  --muted: #99a2bd;
+  --ink: #e9ecf4;
+  --accent: #9db0ff;
+  --accent-soft: rgba(157, 176, 255, .12);
+  --accent-line: rgba(157, 176, 255, .35);
+  --mark: rgba(245, 220, 90, .3);
+  --win: #5cc48a;
+  --loss: #ff5c70;
+  --draw: #8a93ad;
+  --gold: #f0cf4e;
+  --blue: #8ea2ff;
+  --purple: #b3a4ff;
+  --gold-soft: rgba(240, 207, 78, .12);
+  --loss-soft: rgba(255, 92, 112, .13);
+  --warn-bg: rgba(240, 207, 78, .1); --warn-line: rgba(240, 207, 78, .3); --warn-text: #f0cf4e;
+  --topbar: rgba(15, 21, 38, .9);
+  --shadow-lg: 0 18px 40px -18px rgba(0, 0, 0, .7);
 }
-.ratings > .rating .value { color: color-mix(in srgb, var(--rb) 35%, var(--text)); }
-@media (prefers-reduced-motion: reduce) {
-  .ratings > .rating:hover { animation: none; translate: none; }
+body { font-size: 14.5px; line-height: 1.55; }
+::selection { background: var(--mark); color: var(--text); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* moves and clocks: same family, fixed-width figures, a little narrower */
+.mono, .crumbs button, .plan-line, .vbar .vclock, .twin-clock, .arrow-label text {
+  font-family: inherit; font-feature-settings: "tnum" 1; font-stretch: 92%; letter-spacing: 0;
 }
+
+/* titles and big figures in the expanded cut */
+.page-title, .error h2, .profile-name h2, .stat .v, .rating .value, .home-brand-name, .brand,
+.home-search h3, .home-sec h3, .wrap-hero h2 {
+  font-stretch: var(--wide); letter-spacing: -0.02em;
+}
+.page-title { font-size: 34px; font-weight: 800; line-height: 1.1; color: var(--text); }
+.stat .v { font-weight: 750; }
+h3 { font-weight: 650; font-size: 15px; letter-spacing: -0.005em; }
+
+/* the one bold thing: each page title is marked on the sheet with a highlighter */
+.page-title {
+  padding: 0 .12em; margin-left: -.12em;
+  background: linear-gradient(180deg, transparent 54%, var(--mark) 54%, var(--mark) 90%, transparent 90%) no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.toolbar-row { padding-bottom: 14px; border-bottom: 2px solid var(--text); margin-bottom: 24px; }
+
+/* surfaces: flat, ruled, corners by size (page panels 10px, boxes inside 6px) */
+.card, .side .profile, .me-card, .home-side .me-card { box-shadow: none; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.home-players .player-card, .rating, .score-pill, .notice, .tip, .improve-card, .h2h-vs, .open-tile { border-radius: 6px; }
+.card h3 { padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+.card .row-head h3, .home-search h3, .stats.card h3 { border-bottom: 0; padding-bottom: 0; }
+
+/* labels in sentence case, not capitals */
+.side-label, th, .label-eyebrow { text-transform: none; letter-spacing: 0; }
+.side-label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+th { font-size: 12.5px; font-weight: 600; color: var(--muted); border-bottom: 2px solid var(--text); }
+td { border-color: var(--line-soft); }
+tr.sel td { background: var(--mark); }
+
+/* top bar */
+.topbar { border-bottom: 1px solid var(--line); }
+.brand { font-weight: 800; font-size: 16px; }
+.brand-mark, .home-mark { background: var(--ink); color: var(--bg); border-radius: 6px; }
+:root[data-theme="dark"] .brand-mark, :root[data-theme="dark"] .home-mark { background: var(--mark-solid); color: #141a33; }
+
+/* buttons: ballpoint ink */
+.btn:not(.btn-ghost), .search button, .btn-play, .home-search .search-big button { background: var(--ink); color: var(--bg); border-radius: 6px; font-weight: 650; }
+.btn:not(.btn-ghost):hover, .search button:hover, .btn-play:hover { background: var(--text-hover); filter: none; }
+:root[data-theme="dark"] .btn:not(.btn-ghost), :root[data-theme="dark"] .search button, :root[data-theme="dark"] .btn-play { background: var(--accent); color: #0f1526; }
+:root[data-theme="dark"] .btn:not(.btn-ghost):hover, :root[data-theme="dark"] .search button:hover, :root[data-theme="dark"] .btn-play:hover { background: #c3cfff; }
+.btn-ghost, select, .board-controls button, .pager button { box-shadow: none; border-radius: 6px; background: var(--surface); }
+.search { border-radius: 8px; }
+.search:focus-within { box-shadow: 0 0 0 3px var(--accent-soft); }
+.seg button.on { box-shadow: 0 0 0 1px var(--line); }
+
+/* sidebar nav: the current page is underlined with the highlighter */
+.tabs button { border-radius: 6px; color: var(--muted); }
+.tabs button.on { background: transparent; box-shadow: none; color: var(--text); font-weight: 650; }
+.tabs button.on span { background: linear-gradient(transparent 55%, var(--mark) 55%, var(--mark) 92%, transparent 92%); padding: 0 2px; margin: 0 -2px; }
+.tabs button.on .ti { stroke: var(--text); }
+.tabs .tab-improve, .tabs .tab-improve.on { color: var(--gold); }
+
+/* profile and rating boxes */
+.profile .avatar { border-radius: 8px; box-shadow: none; border: 1px solid var(--line); }
+.rating { background: var(--surface2); border: 0; border-left: 3px solid var(--c, var(--line-strong)); padding-left: 10px; }
+.rating::before { display: none; }
+.rating .label { padding-left: 0; }
+.rating-today { background: var(--gold-soft); }
+.title-badge { background: var(--loss); border-radius: 3px; }
+
+/* stat rows read like the totals line at the foot of a score sheet */
+.stats.card { padding: 20px 0; }
+.stat { border-left-color: var(--line); }
+
+/* chessboard: ink-blue squares, highlighter for the last move */
+.board { border-radius: 4px; box-shadow: 0 0 0 1px var(--line-strong); }
+.sq.light { background: #e8ebf3; }
+.sq.dark { background: #7c8bb6; }
+.sq.last.light { background: #f5e48a; }
+.sq.last.dark { background: #c8b85a; }
+.sq.light .coord { color: #7c8bb6; }
+.sq.dark .coord { color: #e8ebf3; }
+.mv.on, .mv-static.on { background: var(--mark); color: var(--text); }
+:root[data-theme="dark"] .mv.on, :root[data-theme="dark"] .mv-static.on { color: #fff; }
+
+/* progress, loading, errors */
+.progress { height: 3px; border-radius: 0; background: var(--line); }
+.progress div { background: var(--ink); }
+:root[data-theme="dark"] .progress div { background: var(--accent); }
+.spinner { color: var(--ink); }
+.error h2 { font-size: 34px; font-weight: 800; }
+
+/* home */
+.home-brand { border-bottom: 0; }
+.home-steps li::before { background: var(--mark-solid); color: #141a33; border-radius: 50%; font-weight: 750; }
+.home-side .side-label { border-top-color: var(--line); }
+.home-search h3 { font-size: 22px; font-weight: 800; }
+.home-search .search-big { background: var(--surface); border: 1.5px solid var(--text); border-radius: 8px; }
+.hero-stats b { background: var(--mark-solid); color: #141a33; border-radius: 50%; }
+.float-card { border-radius: 6px; box-shadow: var(--shadow-lg); border: 1px solid var(--line); }
+.feature-grid > .card { border-top: 3px solid var(--c, var(--line-strong)); }
+.feature .f-icon { display: none; }
+.feature:hover, .open-tile:hover { transform: none; box-shadow: none; border-color: var(--line-strong); }
+.home-players .player-card { background: var(--surface2); border: 1px solid transparent; }
+.home-players .player-card:hover { border-color: var(--text); }
+.pc-cta { color: var(--accent); font-weight: 650; }
+.chip { border-radius: 6px; }
+
+/* toast */
+#toast { background: var(--ink); color: var(--bg); border-radius: 6px; }
+
+/* dark mode: the highlighter becomes a bright stroke under the words, so light text stays readable */
+:root[data-theme="dark"] .page-title { background-image: linear-gradient(180deg, transparent 86%, var(--mark-solid) 86%, var(--mark-solid) 95%, transparent 95%); }
+:root[data-theme="dark"] .tabs button.on span { background-image: linear-gradient(transparent 86%, var(--mark-solid) 86%); }
+:root[data-theme="dark"] tr.sel td { background: rgba(245, 220, 90, .16); }
+.side .ratings-toggle { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+/* small labels: sentence case, plain weight, no tracking */
+details.dd-section summary, .h2h-sec, .filter-field, .open-tile .k { text-transform: none; letter-spacing: 0; }
+.open-tile .k, .h2h-sec, .filter-field > span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+:root[data-theme="dark"] tr.sel td { background: var(--accent-soft); }
+.page-title { width: fit-content; max-width: 100%; }

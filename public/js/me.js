@@ -29,7 +29,7 @@ function renderMe() {
           <div class="me-name">${me.title ? `<span class="title-badge">${esc(me.title)}</span> ` : ""}${esc(me.username)}</div>
         </div>
         <div class="me-actions">
-          <button class="btn btn-play" data-me-go="overview">My review →</button>
+          <button class="btn btn-play" data-me-go="overview">My review</button>
           <button class="btn btn-ghost" data-me-go="improve">📈 How I can improve</button>
           <button class="me-forget" data-me-forget title="Forget me on this browser">Not you?</button>
         </div>

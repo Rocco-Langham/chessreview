@@ -2,7 +2,7 @@
 "use strict";
 
 // ----------------------------------------------------------- game plan
-const TIP_COLORS = ["#5b9bd5", "#e6b33c", "#d9584a", "#b07fd6", "#4fb8a8", "#e08a3c", "#81b64c"];
+const TIP_COLORS = ["#3550b8", "#c99a06", "#d7263d", "#2e7d4f", "#3550b8", "#c99a06", "#d7263d"];
 
 function planBoard(plies, orientation) {
   const { chess, moves } = playLine(plies);

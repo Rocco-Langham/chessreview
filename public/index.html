@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" />
   <link rel="stylesheet" href="/styles.css" />
   <script>
     // pick the saved theme (or the system one) before the page draws, so it never flashes
@@ -17,9 +17,6 @@
       try { t = localStorage.getItem("cr.theme"); } catch (e) {}
       if (t !== "dark" && t !== "light") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       document.documentElement.dataset.theme = t;
-      // gradients are always on and take turns; start on the one the clock says (events.js keeps them rotating)
-      var G = ["solar", "lemon", "glacier", "violet"];
-      document.documentElement.dataset.gradient = G[Math.floor(Date.now() / 30000) % G.length];
     })();
   </script>
 </head>
@@ -45,7 +42,7 @@
       <aside class="side home-side">
         <div class="home-brand">
           <span class="home-mark">♞</span>
-          <div><div class="home-brand-name">ChessReview</div><div class="muted small">Free · No sign-up · Any chess.com account</div></div>
+          <div><div class="home-brand-name">ChessReview</div><div class="muted small">Free, no sign-up, any public account</div></div>
         </div>
         <div id="meCard" hidden></div>
         <div class="home-recent"><div class="side-label">Recent</div><div class="tabs" id="recentChips"></div></div>
@@ -64,10 +61,10 @@
 
         <div class="card home-search">
           <h3>Who are you playing next?</h3>
-          <p class="muted">Ratings, openings, habits, a plan to beat them — and a <span class="hl">twin</span> you can practise against.</p>
+          <p class="muted">Ratings, openings, habits, a plan to beat them — and a twin you can practise against.</p>
           <form class="search search-big" id="heroSearch" autocomplete="off">
             <input name="u" type="search" placeholder="Enter a chess.com username" aria-label="chess.com username" autofocus />
-            <button type="submit">Review →</button>
+            <button type="submit">Review player</button>
           </form>
           <div class="hero-stats">
             <div><b>♟</b><span>Real chessboards</span></div>
@@ -199,6 +196,5 @@
   <script defer src="/js/views/wrapped.js"></script>
   <script defer src="/js/views/viewer.js"></script>
   <script defer src="/js/events.js"></script>
-  <script defer src="/js/fx.js"></script>
 </body>
 </html>

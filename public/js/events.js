@@ -166,10 +166,3 @@ $("#themeBtn").addEventListener("click", () => {
   try { localStorage.setItem("cr.theme", t); } catch { /* ignore */ }
 });
 
-// Gradients are always on and glide to the next one every 30 seconds (CSS animates the colour change).
-(function () {
-  const G = ["solar", "lemon", "glacier", "violet"], EVERY = 30_000;
-  const apply = () => { document.documentElement.dataset.gradient = G[Math.floor(Date.now() / EVERY) % G.length]; };
-  apply();
-  setTimeout(() => { apply(); setInterval(apply, EVERY); }, EVERY - (Date.now() % EVERY) + 50);
-})();

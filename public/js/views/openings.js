@@ -107,7 +107,7 @@ function openingDetail(r, color) {
     </div>`;
 }
 
-const ARROW_COLORS = ["#81b64c", "#e6b33c", "#5b9bd5"];
+const ARROW_COLORS = ["#2e7d4f", "#c99a06", "#3550b8"];
 
 function moveExplorer(games, color) {
   const path = state.exPath;
@@ -166,7 +166,7 @@ function moveExplorer(games, color) {
           <thead><tr><th>Opponent plays</th><th>How often</th><th>Their likely reply</th><th style="width:16%"></th><th class="num">Score</th></tr></thead>
           <tbody>${next.slice(0, 10).map((r, i) => `<tr class="click" data-move="${esc(r.m)}">
             <td class="mono nowrap"><span class="arrow-key" style="background:${ARROW_COLORS[i] || "transparent"}"></span><b>${mvLabel(r.m, idx)}</b></td>
-            <td style="min-width:110px">${probBar(r.prob, "#5b9bd5")}</td>
+            <td style="min-width:110px">${probBar(r.prob, "#3550b8")}</td>
             <td class="nowrap">${r.reply ? `<span class="mono"><b>${mvLabel(r.reply.m, idx + 1)}</b></span> <span class="reply-pct">${Math.round(r.reply.prob)}%</span>` : `<span class="muted">—</span>`}</td>
             <td>${wdlBar(r)}</td>
             <td class="num">${scoreTxt(r)}</td></tr>`).join("")}</tbody></table></div>`;

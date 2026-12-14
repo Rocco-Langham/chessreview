@@ -41,7 +41,7 @@ function buildImprove(a) {
         `Open it in the move explorer and find the move where your results drop.`,
         best && best.score >= all.score ? `Or steer towards the <b>${esc(best.name)}</b>, where you score ${r(best.score)}% (${best.n} games).` : `Learn the first 8–10 moves of its main line properly.`,
       ],
-      action: `<button class="btn btn-ghost" data-improve-open="${col.toLowerCase()}|${esc(bad.name)}">Open in explorer →</button>`,
+      action: `<button class="btn btn-ghost" data-improve-open="${col.toLowerCase()}|${esc(bad.name)}">Open in explorer</button>`,
     });
     if (best && best.score >= all.score + 8) strengths.push(`Your <b>${esc(best.name)}</b> as ${col}: ${r(best.score)}% over ${best.n} games.`);
   }

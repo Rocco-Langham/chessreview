@@ -78,9 +78,9 @@ function renderLanding() {
     fen: chess.fen(),
     lastMove: moves[moves.length - 1],
     arrows: [
-      { from: "b5", to: "a4", color: "#81b64c", width: 0.2, label: "64%" },
-      { from: "b5", to: "c6", color: "#e6b33c", width: 0.14, label: "29%" },
-      { from: "e1", to: "g1", color: "#5b9bd5", width: 0.14, label: "7%" },
+      { from: "b5", to: "a4", color: "#2e7d4f", width: 0.2, label: "64%" },
+      { from: "b5", to: "c6", color: "#c99a06", width: 0.14, label: "29%" },
+      { from: "e1", to: "g1", color: "#3550b8", width: 0.14, label: "7%" },
     ],
     id: "hb",
   });
@@ -98,7 +98,7 @@ function renderLanding() {
           <span style="--c:${CLASS_META.bullet.color}">Bullet <b>${r("chess_bullet")}</b></span>
           <span style="--c:${CLASS_META.blitz.color}">Blitz <b>${r("chess_blitz")}</b></span>
           <span style="--c:${CLASS_META.rapid.color}">Rapid <b>${r("chess_rapid")}</b></span>
-        </div><div class="pc-cta">Review →</div>`;
+        </div><div class="pc-cta">Review player</div>`;
     }).catch(() => {});
   }
 }
