@@ -129,13 +129,14 @@ async function fetchUpstream(apiPath) {
   for (let attempt = 0; attempt < 4; attempt++) {
     if (pausedUntil > Date.now()) return { status: 503, body: JSON.stringify({ error: "chess.com asked us to slow down. Try again in a minute." }), retryAfter: Math.ceil((pausedUntil - Date.now()) / 1000) };
     await acquire();
-    let res;
+    let res, body;
     try {
       // A request chess.com never answers would hold its slot for good and stall
       // every other lookup behind it, so give up after UPSTREAM_TIMEOUT_MS.
+      // The body is read inside the try too: it can time out or be cut off halfway.
       res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+      body = await res.text();
     } catch (err) {
-      release();
       if (err.name === "TimeoutError") {
         console.warn(`chess.com took too long: ${apiPath}`);
         return { status: 504, body: JSON.stringify({ error: "chess.com is responding slowly. Try again in a minute." }) };
@@ -143,9 +144,9 @@ async function fetchUpstream(apiPath) {
       if (attempt === 3) return { status: 502, body: JSON.stringify({ error: "Could not reach chess.com" }) };
       await sleep(500 * (attempt + 1));
       continue;
+    } finally {
+      release(); // always hand the slot back, however the request ended
     }
-    const body = await res.text();
-    release();
     if (res.status === 429) pauseUpstream(5000 * 2 ** attempt, "rate limited (429)");
     if (res.status === 429 || res.status >= 500) {
       await sleep(1000 * 2 ** attempt);
