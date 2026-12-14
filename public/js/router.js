@@ -134,7 +134,8 @@ async function loadUser(user) {
       const [profile, stats, archives] = await Promise.all([
         api(`player/${user}`),
         api(`player/${user}/stats`).catch(() => ({})),
-        api(`player/${user}/games/archives`).catch(() => ({ archives: [] })),
+        // Only "no archive" means no games; if chess.com fails, say so rather than show an empty profile.
+        api(`player/${user}/games/archives`).catch((err) => { if (err.status === 404) return { archives: [] }; throw err; }),
       ]);
       if (token !== state.loadToken) return;
       state.profile = profile;

@@ -13,6 +13,7 @@ const PORT = Number(process.env.PORT) || 5180;
 const PUBLIC_DIR = path.join(__dirname, "public");
 const UPSTREAM = "https://api.chess.com/pub/";
 const USER_AGENT = "ChessReview/1.0 (personal stats viewer)";
+const UPSTREAM_TIMEOUT_MS = 20_000;
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -130,9 +131,15 @@ async function fetchUpstream(apiPath) {
     await acquire();
     let res;
     try {
-      res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" } });
+      // A request chess.com never answers would hold its slot for good and stall
+      // every other lookup behind it, so give up after UPSTREAM_TIMEOUT_MS.
+      res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
     } catch (err) {
       release();
+      if (err.name === "TimeoutError") {
+        console.warn(`chess.com took too long: ${apiPath}`);
+        return { status: 504, body: JSON.stringify({ error: "chess.com is responding slowly. Try again in a minute." }) };
+      }
       if (attempt === 3) return { status: 502, body: JSON.stringify({ error: "Could not reach chess.com" }) };
       await sleep(500 * (attempt + 1));
       continue;
