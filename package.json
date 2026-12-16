@@ -5,7 +5,10 @@
   "description": "Type in a chess.com username and get a full review of their account: ratings, openings, habits, opponents and games.",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "build": "node scripts/vendor.js",
+    "cf:dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy"
   },
   "engines": {
     "node": ">=18"
@@ -13,5 +16,8 @@
   "dependencies": {
     "chess.js": "^1.4.0",
     "stockfish": "^19.0.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.174.0"
   }
 }

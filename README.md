@@ -47,3 +47,11 @@ The browser also keeps each player's finished months (in IndexedDB, for 60 days)
 The address bar always matches what's on screen: the tab, the filters, the head-to-head player and the open game, e.g. `/u/hikaru?tab=openings&period=12&tc=blitz`. Copy it (or use **More → Copy link to this review**) to share exactly what you're looking at. In the game viewer, **Share** copies the PGN or a link to that game.
 
 Only standard chess games are analysed. Variants such as 960, bughouse and crazyhouse are skipped.
+
+## Hosting
+
+It runs on Cloudflare as one Worker ([wrangler.jsonc](wrangler.jsonc)): the files in `public/` are served as static assets, and [worker/index.js](worker/index.js) answers `/api/*` by relaying chess.com, the same job `server.js` does locally. Before each deploy, `scripts/vendor.js` copies chess.js and Stockfish into `public/vendor/`.
+
+- Try the Cloudflare version locally: `npm run cf:dev`, then open http://localhost:8787.
+- Deploy by hand: `npx wrangler login` once, then `npm run deploy`.
+- Or connect the GitHub repo in the Cloudflare dashboard so every push to `main` deploys.
