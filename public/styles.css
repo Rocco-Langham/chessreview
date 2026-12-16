@@ -1514,3 +1514,18 @@ select, .board-controls button, .pager button { box-shadow: none; border-radius:
 .ts-good { color: #7fd39b; }
 @media (max-width: 1180px) { .ts-cell:nth-child(n+4) { display: none; } }
 @media (max-width: 900px) { .top-stats { display: none; } }
+
+/* ---------- menus animate out as well as in ----------
+   Kept in the page while closed (invisible and unclickable) so closing can play the
+   opening animation in reverse; visibility switches off only once the fade has finished. */
+.dd-menu, .filter-pop {
+  display: block; visibility: hidden; opacity: 0; pointer-events: none;
+  transform: translateY(-6px) scale(.97); transform-origin: top right;
+  transition: opacity .16s ease-in, transform .16s ease-in, visibility 0s linear .16s;
+}
+.filter-pop { display: flex !important; }
+.dropdown.up .dd-menu { transform: translateY(6px) scale(.97); transform-origin: bottom right; }
+.dropdown.open .dd-menu, .filter-menu.open .filter-pop {
+  visibility: visible; opacity: 1; pointer-events: auto; transform: none; animation: none;
+  transition: opacity .18s ease-out, transform .18s ease-out, visibility 0s;
+}
