@@ -93,23 +93,38 @@ async function api(path, tries = 4, fresh = false) {
   }
 }
 
-/** Numbers in big stat boxes count up from zero when a view first appears. */
-function countUp(root) {
+/** The numbers countUp animates, in page order (used to count from old values after a filter change). */
+const COUNT_SEL = ".stat .v, .open-tile .s b";
+function countValues(root) {
+  return [...root.querySelectorAll(COUNT_SEL)].map((el) => {
+    const m = el.textContent.trim().match(/^([+-]?)([\d,]+(?:\.\d+)?)/);
+    return m ? { sign: m[1], mag: parseFloat(m[2].replace(/,/g, "")) } : null;
+  });
+}
+
+/** Numbers in big stat boxes count up when a view appears: from zero, or from `from[i]` (their old values). */
+function countUp(root, from) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  for (const el of root.querySelectorAll(".stat .v, .open-tile .s b")) {
+  const els = [...root.querySelectorAll(COUNT_SEL)];
+  const sameShape = from && from.length === els.length;
+  for (const [idx, el] of els.entries()) {
     const txt = el.textContent.trim();
     const m = txt.match(/^([+-]?)([\d,]+(?:\.\d+)?)(.*)$/);
     if (!m) continue;
     const target = parseFloat(m[2].replace(/,/g, ""));
+    const old = sameShape ? from[idx] : null;
+    const start = old && old.sign === m[1] ? old.mag : 0;
+    if (from && start === target) continue; // unchanged by the filter: leave it still
     const decimals = (m[2].split(".")[1] || "").length;
-    const commas = m[2].includes(",");
-    const t0 = performance.now(), dur = 900;
+    const commas = m[2].includes(",") || start >= 1000;
+    const t0 = performance.now(), dur = from ? 650 : 900;
     const step = (now) => {
       const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-      let v = (target * e).toFixed(decimals);
+      if (p >= 1 || !el.isConnected) { if (el.isConnected) el.textContent = txt; return; }
+      let v = (start + (target - start) * e).toFixed(decimals);
       if (commas) v = Number(v).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
       el.textContent = m[1] + v + m[3];
-      if (p < 1 && el.isConnected) requestAnimationFrame(step);
+      requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }

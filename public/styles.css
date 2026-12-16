@@ -1548,3 +1548,11 @@ select, .board-controls button, .pager button { box-shadow: none; border-radius:
 #tabBody.enter > :nth-child(2) { animation-delay: .05s; }
 #tabBody.enter > :nth-child(3) { animation-delay: .1s; }
 #tabBody.enter > :nth-child(n+4) { animation-delay: .15s; }
+
+/* ---------- filter changes: the page refreshes in place ---------- */
+#tabBody.enter.refilter > * { animation: refilterIn .42s cubic-bezier(.2, .8, .2, 1) both; animation-delay: 0s; }
+#tabBody.enter.refilter > .has-filters { animation: none; }
+@keyframes refilterIn { from { opacity: .25; filter: blur(3px); transform: scale(.992); } to { opacity: 1; filter: none; transform: none; } }
+#filterSummary { display: inline-block; }
+#filterSummary.changed { animation: summaryIn .38s cubic-bezier(.2, .8, .2, 1); }
+@keyframes summaryIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

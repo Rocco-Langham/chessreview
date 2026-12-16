@@ -92,7 +92,13 @@ function placeFilters() {
   const fm = $("#filterMenu");
   if (!fm) return;
   const periods = { 1: "Last month", 3: "Last 3 months", 6: "Last 6 months", 12: "Last year", all: "All time" };
-  $("#filterSummary").textContent = [periods[state.period], state.tclass === "all" ? "All" : CLASS_META[state.tclass].label, state.rated === "all" ? "All games" : "Rated"].join(" · ");
+  const summary = [periods[state.period], state.tclass === "all" ? "All" : CLASS_META[state.tclass].label, state.rated === "all" ? "All games" : "Rated"].join(" · ");
+  const sumEl = $("#filterSummary");
+  if (sumEl.textContent !== summary) {
+    const had = sumEl.textContent;
+    sumEl.textContent = summary;
+    if (had) { sumEl.classList.remove("changed"); void sumEl.offsetWidth; sumEl.classList.add("changed"); }
+  }
   const host = state.tab === "overview" ? $("#tabBody .card.stats") : null;
   fm.hidden = state.tab === "wrapped"; // Wrapped always covers the whole year
   if (host) { host.classList.add("has-filters"); host.appendChild(fm); }
@@ -113,10 +119,13 @@ function renderTab() {
   const tb = $("#tabBody");
   const animKey = [state.user, state.tab, state.period, state.tclass, state.rated].join("|");
   const animate = !window.quietRender && animKey !== renderTab.lastKey;
+  // same player and section, only the filters changed: refresh in place rather than enter anew
+  const refilter = animate && renderTab.lastKey && animKey.split("|").slice(0, 2).join("|") === renderTab.lastKey.split("|").slice(0, 2).join("|");
+  const oldNums = refilter ? countValues(tb) : null;
   renderTab.lastKey = animKey;
-  tb.classList.remove("enter");
+  tb.classList.remove("enter", "refilter");
   tb.innerHTML = html;
-  if (animate) { void tb.offsetWidth; tb.classList.add("enter"); countUp(tb); }
+  if (animate) { void tb.offsetWidth; tb.classList.add("enter"); if (refilter) tb.classList.add("refilter"); countUp(tb, oldNums); }
   after.forEach((f) => f());
   after.length = 0;
   placeFilters();
