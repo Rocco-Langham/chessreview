@@ -155,6 +155,7 @@ async function loadUser(user) {
     show("report");
     startLive();
     if (linked.game && !state.viewer) openGame(linked.game);
+    maybeStartTour();
     if (linked.vs && state.tab === "compare" && (!state.h2h || state.h2h.user !== linked.vs)) loadCompare(linked.vs);
   } catch (err) {
     if (token !== state.loadToken) return;

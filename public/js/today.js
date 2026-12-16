@@ -81,7 +81,7 @@ function busyForRefresh() {
   const el = document.activeElement;
   if (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return true;
   if ($(".dropdown.open") || $("#filterMenu.open")) return true;
-  if (state.viewer || state.exFull || state.twinFull) return true;
+  if (state.viewer || state.exFull || state.twinFull || document.body.classList.contains("touring")) return true;
   if (state.tab === "twin" || state.tab === "compare" || state.tab === "wrapped" || $(".wstory")) return true;
   if (window.getSelection && String(window.getSelection())) return true;
   return false;
