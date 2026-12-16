@@ -107,7 +107,7 @@ function openingDetail(r, color) {
     </div>`;
 }
 
-const ARROW_COLORS = ["#2c9a58", "#d99a2b", "#a6744d"];
+const ARROW_COLORS = ["#2c9a58", "#d99a2b", "#5b8fc7"];
 
 function moveExplorer(games, color) {
   const path = state.exPath;
