@@ -6,3 +6,5 @@ node_modules/
 data/
 public/vendor/
 .wrangler/
+test-results/
+playwright-report/

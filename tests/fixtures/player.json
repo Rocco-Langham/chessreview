@@ -1,0 +1,145 @@
+{
+ "profile": {
+  "avatar": "https://images.chesscomfiles.com/uploads/v1/user/15448422.88c010c1.200x200o.3c5619f5441e.png",
+  "player_id": 15448422,
+  "@id": "https://api.chess.com/pub/player/hikaru",
+  "url": "https://www.chess.com/member/Hikaru",
+  "name": "Hikaru Nakamura",
+  "username": "hikaru",
+  "title": "GM",
+  "followers": 1464428,
+  "country": "https://api.chess.com/pub/country/US",
+  "location": "Florida",
+  "last_online": 1797441724,
+  "joined": 1389043258,
+  "status": "premium",
+  "is_streamer": true,
+  "twitch_url": "https://twitch.tv/gmhikaru",
+  "verified": false,
+  "league": "Legend",
+  "streaming_platforms": [
+   {
+    "type": "twitch",
+    "channel_url": "https://twitch.tv/gmhikaru"
+   }
+  ]
+ },
+ "stats": {
+  "chess_daily": {
+   "last": {
+    "rating": 2239,
+    "date": 1770563021,
+    "rd": 103
+   },
+   "best": {
+    "rating": 2464,
+    "date": 1397136740,
+    "game": "https://www.chess.com/game/daily/84604826"
+   },
+   "record": {
+    "win": 73,
+    "loss": 11,
+    "draw": 4,
+    "time_per_move": 32755,
+    "timeout_percent": 0
+   }
+  },
+  "chess960_daily": {
+   "last": {
+    "rating": 1231,
+    "date": 1444458214,
+    "rd": 230
+   },
+   "best": {
+    "rating": 1489,
+    "date": 1397073007,
+    "game": "https://www.chess.com/game/daily/87191830"
+   },
+   "record": {
+    "win": 1,
+    "loss": 2,
+    "draw": 0,
+    "time_per_move": 32755,
+    "timeout_percent": 0
+   }
+  },
+  "chess_rapid": {
+   "last": {
+    "rating": 2838,
+    "date": 1797198710,
+    "rd": 50
+   },
+   "best": {
+    "rating": 2927,
+    "date": 1645902514,
+    "game": "https://www.chess.com/game/live/141332265952"
+   },
+   "record": {
+    "win": 206,
+    "loss": 69,
+    "draw": 220
+   }
+  },
+  "chess_bullet": {
+   "last": {
+    "rating": 3461,
+    "date": 1797360110,
+    "rd": 30
+   },
+   "best": {
+    "rating": 3570,
+    "date": 1605136047,
+    "game": "https://www.chess.com/game/live/5710095242"
+   },
+   "record": {
+    "win": 17574,
+    "loss": 2599,
+    "draw": 1207
+   }
+  },
+  "chess_blitz": {
+   "last": {
+    "rating": 3456,
+    "date": 1797429138,
+    "rd": 31
+   },
+   "best": {
+    "rating": 3515,
+    "date": 1797094139,
+    "game": "https://www.chess.com/game/live/184580310677"
+   },
+   "record": {
+    "win": 36549,
+    "loss": 5597,
+    "draw": 4416
+   }
+  },
+  "fide": 2814,
+  "tactics": {
+   "highest": {
+    "rating": 2746,
+    "date": 1796739429
+   },
+   "lowest": {
+    "rating": 2746,
+    "date": 1796739429
+   }
+  },
+  "puzzle_rush": {
+   "best": {
+    "total_attempts": 126,
+    "score": 123
+   }
+  }
+ },
+ "archives": [
+  "https://api.chess.com/pub/player/hikaru/games/2026/05",
+  "https://api.chess.com/pub/player/hikaru/games/2026/06",
+  "https://api.chess.com/pub/player/hikaru/games/2026/07",
+  "https://api.chess.com/pub/player/hikaru/games/2026/08",
+  "https://api.chess.com/pub/player/hikaru/games/2026/09",
+  "https://api.chess.com/pub/player/hikaru/games/2026/10",
+  "https://api.chess.com/pub/player/hikaru/games/2026/11",
+  "https://api.chess.com/pub/player/hikaru/games/2026/12"
+ ]
+}
