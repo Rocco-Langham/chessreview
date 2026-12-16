@@ -122,8 +122,8 @@ async function checkToday(force = false) {
     const newProfile = JSON.stringify(state.profile) !== beforeProfile;
     // nothing changed: only refresh the "last checked" time on the Games today box,
     // so the rest of the profile (and anything under the mouse) is left alone
-    if (!newGames && !newStats && !newProfile) { renderTodayTile(); return; }
-    if (busyForRefresh()) { renderTodayTile(newGames); return; }
+    if (!newGames && !newStats && !newProfile) { renderTodayTile(); return found; }
+    if (busyForRefresh()) { renderTodayTile(newGames); return found; }
     window.quietRender = true;
     renderProfile();
     if (newGames) {
