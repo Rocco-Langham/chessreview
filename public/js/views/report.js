@@ -95,17 +95,17 @@ function placeFilters() {
   const host = state.tab === "overview" ? $("#tabBody .card.stats") : null;
   fm.hidden = state.tab === "wrapped"; // Wrapped always covers the whole year
   if (host) { host.classList.add("has-filters"); host.appendChild(fm); }
-  else $(".toolbar-row").appendChild(fm);
+  else $("#reportToolbar").appendChild(fm);
 }
 
 function renderTab() {
-  $(".toolbar-row").appendChild($("#filterMenu")); // keep it safe while the tab is redrawn
+  $("#reportToolbar").appendChild($("#filterMenu")); // keep it safe while the tab is redrawn
   const games = filteredGames();
   const a = analyse(games);
   after.length = 0;
   let html = "";
   if (!state.archives.length) html = `<div class="notice">This player hasn't played any games yet.</div>`;
-  else if (!games.length) html = `<div class="notice">No games match these filters. Try a longer period or another time control.</div>`;
+  else if (!games.length) html = noGamesHtml();
   if (games.length) html += { overview: tabOverview, openings: tabOpenings, plan: tabPlan, twin: tabTwin, style: tabStyle, games: tabGames, compare: tabCompare, improve: tabImprove, wrapped: tabWrapped }[state.tab](a);
   // entrance animation only when the view really changes (new player, tab or filters),
   // not on every click inside a tab or on the quiet 15-second refresh
@@ -121,6 +121,28 @@ function renderTab() {
   placeFilters();
   bindTab();
   syncUrl();
+}
+
+/** Empty filters: say which time control has nothing and offer the ones that do. */
+function noGamesHtml() {
+  const periods = { 1: "the last month", 3: "the last 3 months", 6: "the last 6 months", 12: "the last year", all: "any period" };
+  const what = state.tclass === "all" ? "games" : `${CLASS_META[state.tclass].label.toLowerCase()} games`;
+  const kind = state.rated === "all" ? "" : "rated ";
+  const options = CLASSES.filter((c) => c !== state.tclass)
+    .map((c) => ({ c, n: filteredGames(c).length }))
+    .filter((o) => o.n)
+    .sort((x, y) => y.n - x.n);
+  const buttons = options.map((o) => `<button class="btn btn-ghost" data-set-class="${o.c}">${CLASS_META[o.c].label} <span class="muted">${o.n.toLocaleString()}</span></button>`);
+  if (state.tclass !== "all" && options.length > 1) buttons.push(`<button class="btn btn-ghost" data-set-class="all">All time controls</button>`);
+  const next = { 1: "3", 3: "6", 6: "12", 12: "all" }[state.period];
+  const nextLabel = { 3: "Last 3 months", 6: "Last 6 months", 12: "Last year", all: "All time" }[next];
+  return `<div class="empty-state">
+    <h3>We have no ${kind}${what} for ${esc(state.profile.username)} in ${periods[state.period]}</h3>
+    ${buttons.length
+      ? `<p class="muted">Select a different time control:</p><div class="empty-actions">${buttons.join("")}</div>`
+      : `<p class="muted">There are no ${kind}games at all in this period.</p>`}
+    ${next ? `<p class="muted empty-more">Or look further back: <button class="link-btn" data-set-period="${next}">${nextLabel}</button></p>` : ""}
+  </div>`;
 }
 
 const stat = (k, v, s = "", cls = "") => `<div class="stat"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${s}</div></div>`;

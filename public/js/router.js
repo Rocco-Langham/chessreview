@@ -194,7 +194,7 @@ async function ensureGames(token) {
   await Promise.all([worker(), worker(), worker()]);
 }
 
-function filteredGames() {
+function filteredGames(tclass = state.tclass) {
   const list = [];
   for (const u of archivesForPeriod()) { const g = state.months.get(u); if (g) list.push(...g); }
   let since = 0;
@@ -203,6 +203,6 @@ function filteredGames() {
     since = new Date(now.getFullYear(), now.getMonth() - Number(state.period), now.getDate()).getTime();
   }
   return list
-    .filter((g) => g.end >= since && (state.tclass === "all" || g.timeClass === state.tclass) && (state.rated === "all" || g.rated))
+    .filter((g) => g.end >= since && (tclass === "all" || g.timeClass === tclass) && (state.rated === "all" || g.rated))
     .sort((a, b) => a.end - b.end);
 }

@@ -230,5 +230,5 @@ document.addEventListener("click", (e) => {
   const [color, name] = b.dataset.improveOpen.split("|");
   Object.assign(state, { tab: "openings", openColor: color, exColor: color, openSel: name, openLine: null, exPath: [] });
   renderReport();
-  window.scrollTo({ top: $(".toolbar-row").offsetTop - 10, behavior: "smooth" });
+  window.scrollTo({ top: $("#reportToolbar").offsetTop - 10, behavior: "smooth" });
 });

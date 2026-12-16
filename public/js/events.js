@@ -68,8 +68,12 @@ document.addEventListener("click", (e) => {
   if (exCol) { if (state.exColor !== exCol.dataset.excolor) { state.exColor = exCol.dataset.excolor; state.exPath = []; state.exSel = null; renderExplorer(); } return; }
   if (e.target.closest("#exFullscreen")) { setExplorerFull(!state.exFull); return; }
 
+  const setClass = e.target.closest("[data-set-class]");
+  if (setClass) { const s = $("#classSel"); s.value = setClass.dataset.setClass; s.dispatchEvent(new Event("change")); return; }
+  const setPeriod = e.target.closest("[data-set-period]");
+  if (setPeriod) { const s = $("#periodSel"); s.value = setPeriod.dataset.setPeriod; s.dispatchEvent(new Event("change")); return; }
   const goto = e.target.closest("[data-goto]");
-  if (goto) { state.tab = goto.dataset.goto; renderReport(); window.scrollTo({ top: $(".toolbar-row").offsetTop - 10, behavior: "smooth" }); return; }
+  if (goto) { state.tab = goto.dataset.goto; renderReport(); window.scrollTo({ top: $("#reportToolbar").offsetTop - 10, behavior: "smooth" }); return; }
   const sq = e.target.closest("#twinBoard [data-sq]");
   if (sq) { if (!window.__twinSkipClick) twinClick(sq.dataset.sq); return; }
   const tn = e.target.closest("[data-twin-new]");
@@ -153,7 +157,7 @@ route();
   document.addEventListener("click", (e) => { if (!e.target.closest("#filterMenu")) setOpen(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
   // after a choice the tab redraws; keep the menu open so several filters can be changed in a row
-  for (const id of ["#periodSel", "#classSel", "#ratedSel"]) $(id).addEventListener("change", () => setTimeout(() => setOpen(true), 0));
+  for (const id of ["#periodSel", "#classSel", "#ratedSel"]) $(id).addEventListener("change", (e) => { if (e.isTrusted) setTimeout(() => setOpen(true), 0); });
 })();
 
 // Light / dark mode switch, remembered in this browser.
