@@ -18,10 +18,10 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const CLASSES = ["bullet", "blitz", "rapid", "daily"];
 const CLASS_META = {
-  bullet: { label: "Bullet", color: "#c99a06" },
-  blitz: { label: "Blitz", color: "#d7263d" },
-  rapid: { label: "Rapid", color: "#2e7d4f" },
-  daily: { label: "Daily", color: "#3550b8" },
+  bullet: { label: "Bullet", color: "#e2401c" },
+  blitz: { label: "Blitz", color: "#d99a2b" },
+  rapid: { label: "Rapid", color: "#a6744d" },
+  daily: { label: "Daily", color: "#5a3b26" },
 };
 
 const fmtDate = (d, withYear = true) => `${d.getDate()} ${MONTHS[d.getMonth()]}${withYear ? " " + d.getFullYear() : ""}`;

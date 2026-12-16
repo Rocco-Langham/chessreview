@@ -78,9 +78,9 @@ function renderLanding() {
     fen: chess.fen(),
     lastMove: moves[moves.length - 1],
     arrows: [
-      { from: "b5", to: "a4", color: "#2e7d4f", width: 0.2, label: "64%" },
-      { from: "b5", to: "c6", color: "#c99a06", width: 0.14, label: "29%" },
-      { from: "e1", to: "g1", color: "#3550b8", width: 0.14, label: "7%" },
+      { from: "b5", to: "a4", color: "#2c9a58", width: 0.2, label: "64%" },
+      { from: "b5", to: "c6", color: "#d99a2b", width: 0.14, label: "29%" },
+      { from: "e1", to: "g1", color: "#a6744d", width: 0.14, label: "7%" },
     ],
     id: "hb",
   });

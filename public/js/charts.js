@@ -62,7 +62,7 @@ function lineChart(s, { height = 240, empty } = {}) {
   return `<div class="chart" id="${id}"><svg viewBox="0 0 ${W} ${H}">
     <defs><linearGradient id="g${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity=".18"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient></defs>
     ${grid}<path class="chart-area" d="${area}" fill="url(#g${id})"/><path class="chart-line" d="${d}" pathLength="1" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>
-    <line class="guide" y1="${T}" y2="${H - B}" stroke="#b5bac3" stroke-dasharray="3 3" opacity="0"/><circle class="hover-dot" r="0" fill="${s.color}"/>
+    <line class="guide" y1="${T}" y2="${H - B}" stroke="#a99f95" stroke-dasharray="3 3" opacity="0"/><circle class="hover-dot" r="0" fill="${s.color}"/>
     <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg></div>`;
 }
 
@@ -84,15 +84,15 @@ function columns(buckets, { height = 160, labelEvery = 1, winColors = null } = {
     const tip = sc
       ? `${b.label}: ${b.n} game${b.n === 1 ? "" : "s"}${b.n ? ` · won ${Math.round(sc.winPct(b) * 100)}%${few ? " (too few games to judge)" : ""}` : ""}`
       : `${b.label}: ${b.n} games${b.n ? ` · ${Math.round(b.score)}% score` : ""}`;
-    const col = !b.n ? "transparent" : sc ? sc.color(b) : b.score >= 55 ? "var(--win)" : b.score <= 45 ? "var(--loss)" : "#c3c7ce";
+    const col = !b.n ? "transparent" : sc ? sc.color(b) : b.score >= 55 ? "var(--win)" : b.score <= 45 ? "var(--loss)" : "#c9bfb4";
     s += `<rect x="${x}" y="${H - B - h}" width="${w}" height="${Math.max(h, 0)}" rx="2" fill="${col}"${few ? ` opacity=".3"` : ""}/><rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-tip="${esc(tip)}"/>`;
     if (i % labelEvery === 0) s += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle">${esc(b.short || b.label)}</text>`;
   });
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div>${sc ? sc.legend : ""}`;
 }
 
-/** 0..1 -> one of four solid colours: red, yellow, green, blue (blue = best) */
-const HEAT_COLORS = ["#e5484d", "#f5c542", "#4caf50", "#3b82f6"];
+/** 0..1 -> one of four solid colours: vermilion, honey, light green, green (green = best) */
+const HEAT_COLORS = ["#e2401c", "#e0a458", "#8cc49f", "#2c9a58"];
 const heatBand = (t) => Math.min(3, Math.max(0, Math.floor(t * 4)));
 const heatColor = (t) => HEAT_COLORS[heatBand(t)];
 const HEAT_MIN = 3; // 2 games or fewer: too few to judge

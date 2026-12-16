@@ -190,9 +190,9 @@ function evalGraph(v) {
     return ["brilliant", "great", "mistake", "miss", "blunder"].includes(k) ? `<circle cx="${x(i + 1)}" cy="${y(evals[i + 1])}" r="4" fill="${LABELS[k].color}" stroke="#fff" stroke-width="1"/>` : "";
   }).join("");
   return `<svg class="eval-graph" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-graph>
-    <rect width="${W}" height="${H}" fill="#3d4048"/>
-    <path d="${area}" fill="#ebecd0" opacity=".9"/>
-    <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#777" stroke-dasharray="3 3"/>
+    <rect width="${W}" height="${H}" fill="#2a1b12"/>
+    <path d="${area}" fill="#ecd8b4" opacity=".9"/>
+    <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#a6744d" stroke-dasharray="3 3"/>
     <line x1="${x(v.ply)}" x2="${x(v.ply)}" y1="0" y2="${H}" stroke="var(--accent)" stroke-width="2"/>
     ${marks}
   </svg>`;
@@ -225,7 +225,7 @@ function renderViewer() {
   if (v.review && v.ply < v.moves.length) {
     const j = moveLabel(v, v.ply);
     if (j && j.best && BAD_LABELS.has(j.key)) {
-      try { const mv = new window.Chess(v.fens[v.ply]).move(j.best); arrows.push({ from: mv.from, to: mv.to, color: "#5b9bd5", width: 0.16, label: "best" }); } catch { /* ignore */ }
+      try { const mv = new window.Chess(v.fens[v.ply]).move(j.best); arrows.push({ from: mv.from, to: mv.to, color: "#2c9a58", width: 0.16, label: "best" }); } catch { /* ignore */ }
     }
   }
   // clocks shown = last clock reading for each side at this ply
