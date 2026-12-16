@@ -2,6 +2,8 @@
 
 Type in any chess.com username and get a full review of the account, built live from chess.com's public API.
 
+Live at **https://chessreview.roccolanghamalt.workers.dev**
+
 ## Run it
 
 ```bash
@@ -54,4 +56,4 @@ It runs on Cloudflare as one Worker ([wrangler.jsonc](wrangler.jsonc)): the file
 
 - Try the Cloudflare version locally: `npm run cf:dev`, then open http://localhost:8787.
 - Deploy by hand: `npx wrangler login` once, then `npm run deploy`.
-- Or connect the GitHub repo in the Cloudflare dashboard so every push to `main` deploys.
+- Every push to `main` deploys automatically (Cloudflare Workers Builds is connected to this repo).
