@@ -32,8 +32,9 @@ function sfReady() {
 }
 
 /**
- * Searches one position. Returns { lines: [{ uci, score }] } best first, where score is
- * centipawns for the side to move (mates are ±(100000 - distance)).
+ * Searches one position. Returns { lines: [{ uci, score, pv }] } best first, where score is
+ * centipawns for the side to move (mates are ±(100000 - distance)) and pv is the engine's
+ * expected continuation in UCI moves, starting with uci.
  */
 function sfAnalyse(fen, nodes = SF_NODES) {
   const run = async () => {
@@ -47,7 +48,8 @@ function sfAnalyse(fen, nodes = SF_NODES) {
           const cp = line.match(/ score cp (-?\d+)/), mate = line.match(/ score mate (-?\d+)/);
           if (line.includes(" lowerbound") || line.includes(" upperbound")) return;
           const score = mate ? (+mate[1] > 0 ? 100000 - +mate[1] : -100000 - +mate[1]) : +cp[1];
-          lines[k] = { uci: line.match(/ pv (\S+)/)[1], score };
+          const pv = line.match(/ pv (.+)$/)[1].trim().split(/\s+/);
+          lines[k] = { uci: pv[0], score, pv };
         } else if (line.startsWith("bestmove")) {
           resolve({ lines: lines.filter(Boolean) });
         }
@@ -95,6 +97,59 @@ function freeMaterial(chess) {
   return best;
 }
 
+/** Material of `side` minus the other side's, in pawns. */
+function materialBalance(chess, side) {
+  let s = 0;
+  for (const row of chess.board()) for (const p of row) if (p) s += p.color === side ? PIECE_VAL[p.type] : -PIECE_VAL[p.type];
+  return s;
+}
+
+/**
+ * How much material `side` is down (in pawns, vs `base`) once things settle along an engine line.
+ * fen: the position just after side's move; pv: the best line from there (opponent to move).
+ * After each of the opponent's first two moves (or just the first, with firstOnly) we allow
+ * side's answer (a recapture), and take the worst of those settled points. Returns null if
+ * there's no line to follow.
+ */
+function settledLoss(fen, pv, side, base, firstOnly = false) {
+  if (!pv || !pv.length) return null;
+  const c = new window.Chess(fen);
+  const traj = [materialBalance(c, side) - base];
+  for (const u of pv.slice(0, 5)) {
+    try { c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { break; }
+    traj.push(materialBalance(c, side) - base);
+  }
+  const settled = (firstOnly ? [1] : [1, 3]).filter((k) => k < traj.length).map((k) => Math.max(traj[k], traj[k + 1] ?? traj[k]));
+  return settled.length ? -Math.min(...settled) : null;
+}
+
+/**
+ * Is move m (from fens position `fen`, engine results r before and next after) a real sacrifice?
+ * Falls back to the simple "can a piece be taken" check when the engine gave no line.
+ */
+function isSacrifice(fen, m, r, next, firstOnly = false) {
+  const side = m.color;
+  const base = materialBalance(new window.Chess(fen), side);
+  const played = m.from + m.to + (m.promotion || "");
+  const lost = settledLoss(m.after, next.lines[0] && next.lines[0].pv, side, base, firstOnly);
+  if (lost == null) {
+    const afterPos = new window.Chess(m.after);
+    return freeMaterial(afterPos) - (m.captured ? PIECE_VAL[m.captured] : 0) >= 2;
+  }
+  if (lost < 2) return false;
+  // the other good move: if it loses the material too, nothing was given that wasn't lost already
+  const alt = r.lines.find((l) => l.uci !== played && l.pv && l.pv.length > 1);
+  if (alt && winPct(alt.score) >= 45) {
+    try {
+      const c = new window.Chess(fen);
+      c.move({ from: alt.uci.slice(0, 2), to: alt.uci.slice(2, 4), promotion: alt.uci[4] });
+      const altLost = settledLoss(c.fen(), alt.pv.slice(1), side, base);
+      if (altLost != null && altLost >= 2) return false;
+    } catch { /* ignore a line that doesn't play */ }
+  }
+  return true;
+}
+
 /**
  * Labels every move of a game.
  * fens: positions (fens[i] is before move i), moves: chess.js verbose moves, res: sfAnalyse result per fen.
@@ -128,19 +183,16 @@ function labelGame(fens, moves, res) {
     const second = r.lines[1];
     const gap = second ? winPct(top.score) - winPct(second.score) : 100;
 
-    // Brilliant: a good move that gives material away (a real sacrifice), when the game isn't already won
-    if ((isBest || loss < 2) && wb < 97 && wa >= 45 && !m.promotion) {
+    // Brilliant: a good move that really gives material away (a sacrifice), when the game isn't
+    // already won, or when it forces mate. "Really" = along Stockfish's best line the material
+    // stays lost once the exchanges settle, and the other good move wouldn't have lost it anyway.
+    // It must also be Stockfish's top choice and clearly better than the next option (else it's
+    // just one of several equal ways, e.g. simplifying a drawn ending).
+    const mateBefore = before >= 90000, afterMate = after >= 90000;
+    if (isBest && gap >= 3 && (wb < 97 || afterMate) && wa >= 45 && !m.promotion) {
       const afterPos = new window.Chess(fens[i + 1]);
-      const given = freeMaterial(afterPos) - (m.captured ? PIECE_VAL[m.captured] : 0);
-      if (given >= 2 && !afterPos.isGameOver()) {
-        // it must be new: not a piece that was already hanging before this move
-        let already = 0;
-        try {
-          const flipped = fens[i].replace(/ [wb] /, white ? " b " : " w ").replace(/ ([a-h][36]|-) (\d+) (\d+)$/, " - $2 $3");
-          already = freeMaterial(new window.Chess(flipped));
-        } catch { /* side not to move is in check: ignore */ }
-        if (given > already) return "brilliant";
-      }
+      // already mating: only an immediate sacrifice counts, not material dropped later in the line
+      if (!afterPos.isGameOver() && isSacrifice(fens[i], m, r, next, mateBefore)) return "brilliant";
     }
     // Great: the only good move (the next best is much worse), and not a simple recapture or check escape
     const prev = moves[i - 1];
@@ -172,7 +224,7 @@ async function reviewGame(fens, moves, { onProgress, stop } = {}) {
 }
 
 // ---------------------------------------------------------------- cache
-const REVIEW_VERSION = 1; // bump when the labelling changes
+const REVIEW_VERSION = 2; // bump when the labelling changes
 const reviewKey = (url) => `sf${REVIEW_VERSION}|${url}`;
 const getCachedReview = (url) => (url ? idbDo("readonly", (s) => s.get(reviewKey(url)), "analysis") : Promise.resolve(null));
 const putCachedReview = (url, r) => url && idbDo("readwrite", (s) => s.put({ ...r, at: Date.now() }, reviewKey(url)), "analysis");
