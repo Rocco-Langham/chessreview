@@ -121,6 +121,7 @@ function renderTab() {
   placeFilters();
   bindTab();
   syncUrl();
+  renderTopStats(a);
 }
 
 /** Empty filters: say which time control has nothing and offer the ones that do. */

@@ -1501,3 +1501,16 @@ select, .board-controls button, .pager button { box-shadow: none; border-radius:
 .tour-nav .btn { min-height: 38px; padding: 0 16px; }
 .tour-skip { color: var(--mut); font-weight: 600; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
+
+/* ---------- stats in the header band (review pages, wide screens) ---------- */
+.top-stats { display: flex; align-items: stretch; margin-right: auto; margin-left: 28px; min-width: 0; }
+.top-stats[hidden] { display: none; }
+.ts-cell { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 18px; border-left: 1px solid rgba(246, 238, 228, .16); white-space: nowrap; }
+.ts-cell:first-child { border-left: 0; padding-left: 0; }
+.ts-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--hdmut); }
+.ts-value { font: 700 17px/1.15 "Sora", "Inter", sans-serif; color: var(--hdink); font-variant-numeric: tabular-nums; }
+.ts-value small { font: 600 12px "Inter", sans-serif; color: var(--hdmut); margin-left: 3px; }
+.ts-who .ts-value { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.ts-good { color: #7fd39b; }
+@media (max-width: 1180px) { .ts-cell:nth-child(n+4) { display: none; } }
+@media (max-width: 900px) { .top-stats { display: none; } }

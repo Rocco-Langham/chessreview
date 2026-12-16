@@ -6,6 +6,7 @@
 // =====================================================================
 function show(id) {
   for (const s of ["landing", "loading", "error", "report"]) $("#" + s).classList.toggle("hidden", s !== id);
+  if (id !== "report" && $("#topStats")) $("#topStats").hidden = true;
   window.scrollTo({ top: 0 });
 }
 function setLoading(text, progress) {
