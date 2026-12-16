@@ -81,6 +81,7 @@ function renderReport() {
   $("#classSel").value = state.tclass;
   $("#ratedSel").value = state.rated;
   $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.tab));
+  moveTabPill(!$("#report").classList.contains("hidden"));
   const onTab = $(`#tabs button[data-tab="${state.tab}"]`);
   $("#pageTitle").textContent = onTab ? onTab.textContent.trim() : "Play their twin";
   renderTab();
