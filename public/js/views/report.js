@@ -121,11 +121,12 @@ function renderTab() {
   const animate = !window.quietRender && animKey !== renderTab.lastKey;
   // same player and section, only the filters changed: refresh in place rather than enter anew
   const refilter = animate && renderTab.lastKey && animKey.split("|").slice(0, 2).join("|") === renderTab.lastKey.split("|").slice(0, 2).join("|");
-  const oldNums = refilter ? countValues(tb) : null;
+  const oldNums = refilter || window.bgRefresh ? countValues(tb) : null;
   renderTab.lastKey = animKey;
   tb.classList.remove("enter", "refilter");
   tb.innerHTML = html;
   if (animate) { void tb.offsetWidth; tb.classList.add("enter"); if (refilter) tb.classList.add("refilter"); countUp(tb, oldNums); }
+  else if (window.bgRefresh) countUp(tb, oldNums); // older games arrived: numbers glide to their new values
   after.forEach((f) => f());
   after.length = 0;
   placeFilters();

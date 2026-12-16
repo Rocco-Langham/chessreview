@@ -145,3 +145,31 @@ test("phone layout: review opens and the header stats are hidden", async ({ page
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBe(0);
 });
+
+test("All time shows the page straight away and loads older games behind it", async ({ page }) => {
+  await openReview(page);
+  // older months answer slowly, like a long history on chess.com
+  await page.route(/\/api\/player\/hikaru\/games\/2026\/0[5-8]$/, async (route) => {
+    await new Promise((r) => setTimeout(r, 700));
+    await route.fallback();
+  });
+  await page.click("#filterBtn");
+  await page.selectOption("#periodSel", "all");
+  await page.keyboard.press("Escape");
+  // no loading screen: the review stays up, with a progress note
+  await expect(page.locator("#report")).toBeVisible();
+  await expect(page.locator("#loading")).toBeHidden();
+  await expect(page.locator("#bgLoad")).toContainText("Loading older games");
+  // when everything is in, the numbers cover every month and the note goes away
+  const all = Object.values(months).flat().filter((g) => g.rated && g.rules === "chess").length;
+  await expect(page.locator("#bgLoad")).toBeHidden();
+  await expect(page.locator(".stat .v").first()).toHaveText(all.toLocaleString("en-US"));
+});
+
+test("opening a review with All time already chosen loads the newest months first", async ({ page }) => {
+  await page.goto("/u/hikaru?period=all");
+  await expect(page.locator("#report")).toBeVisible();
+  const all = Object.values(months).flat().filter((g) => g.rated && g.rules === "chess").length;
+  await expect(page.locator("#bgLoad")).toBeHidden();
+  await expect(page.locator(".stat .v").first()).toHaveText(all.toLocaleString("en-US"));
+});

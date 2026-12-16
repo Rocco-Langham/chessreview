@@ -95,10 +95,14 @@ $("#periodSel").addEventListener("change", async (e) => {
   state.period = e.target.value;
   state.gamesPage = 0;
   state.twin = null;
-  if (archivesForPeriod().some((u) => !state.months.has(u))) {
+  const missing = archivesForPeriod().filter((u) => !state.months.has(u)).length;
+  if (missing) {
     const token = ++state.loadToken;
-    show("loading");
-    try { await ensureGames(token); } catch (err) { showError("Something went wrong", err.message); return; }
+    // a few months: wait for them behind the loading bar. More: show the page now
+    // with what's loaded and bring the older months in behind it.
+    const foreground = missing <= 3 ? missing : 0;
+    if (foreground) show("loading");
+    try { await ensureGames(token, foreground); } catch (err) { showError("Something went wrong", err.message); return; }
     if (token !== state.loadToken) return;
     show("report");
   }

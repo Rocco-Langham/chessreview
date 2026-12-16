@@ -1556,3 +1556,10 @@ select, .board-controls button, .pager button { box-shadow: none; border-radius:
 #filterSummary { display: inline-block; }
 #filterSummary.changed { animation: summaryIn .38s cubic-bezier(.2, .8, .2, 1); }
 @keyframes summaryIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- older games loading in the background ---------- */
+.bg-load { position: fixed; left: 20px; bottom: 20px; z-index: 70; display: flex; flex-direction: column; gap: 7px; padding: 10px 14px; min-width: 250px; background: var(--hd); color: var(--hdink); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-size: 13px; font-weight: 600; animation: popIn .2s ease-out; }
+.bg-load[hidden] { display: none; }
+.bg-load b { display: block; height: 4px; border-radius: 2px; background: rgba(246, 238, 228, .18); overflow: hidden; }
+.bg-load i { display: block; height: 100%; width: 0; background: var(--l); border-radius: 2px; transition: width .3s ease; }
+@media (max-width: 560px) { .bg-load { left: 12px; right: 12px; bottom: 12px; min-width: 0; } }

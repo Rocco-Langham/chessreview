@@ -7,6 +7,7 @@
 function show(id) {
   for (const s of ["landing", "loading", "error", "report"]) $("#" + s).classList.toggle("hidden", s !== id);
   if (id !== "report" && $("#topStats")) $("#topStats").hidden = true;
+  if (id !== "report" && $("#bgLoad")) $("#bgLoad").hidden = true;
   window.scrollTo({ top: 0 });
 }
 function setLoading(text, progress) {
@@ -177,23 +178,74 @@ function archivesForPeriod() {
   });
 }
 
-async function ensureGames(token) {
-  const needed = archivesForPeriod().filter((u) => !state.months.has(u));
+/**
+ * Load the months the current period needs, newest first. Only the first `foreground` of
+ * them are waited for (behind the loading bar); the rest arrive in the background while
+ * the page is already showing, and the page updates as they come in.
+ */
+const FIRST_MONTHS = 4;
+async function ensureGames(token, foreground = FIRST_MONTHS) {
+  const needed = archivesForPeriod().filter((u) => !state.months.has(u)).reverse();
   if (!needed.length) return;
-  let done = 0;
-  const total = needed.length;
-  setLoading(`Fetching ${total} month${total > 1 ? "s" : ""} of games…`, 0.05);
-  const queue = needed.slice().reverse();
+  const first = needed.slice(0, foreground), rest = needed.slice(foreground);
+  if (first.length) {
+    let done = 0;
+    const total = first.length;
+    setLoading(`Fetching ${total} month${total > 1 ? "s" : ""} of games…`, 0.05);
+    await fetchMonths(first, token, () => {
+      done++;
+      if (token === state.loadToken) setLoading(`Fetched ${done} of ${total} month${total > 1 ? "s" : ""}…`, 0.05 + (done / total) * 0.95);
+    });
+  }
+  if (rest.length && token === state.loadToken) loadInBackground(rest, token);
+}
+
+/** Fetch months with a few requests at a time; onEach runs after every month. */
+async function fetchMonths(urls, token, onEach) {
+  const queue = urls.slice();
   const worker = async () => {
     while (queue.length) {
       if (token !== state.loadToken) return;
       const url = queue.shift();
-      state.months.set(url, await loadMonth(url, state.user));
-      done++;
-      if (token === state.loadToken) setLoading(`Fetched ${done} of ${total} month${total > 1 ? "s" : ""}…`, 0.05 + (done / total) * 0.95);
+      const games = await loadMonth(url, state.user);
+      if (token !== state.loadToken) return;
+      state.months.set(url, games);
+      onEach(url);
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all([worker(), worker(), worker(), worker()]);
+}
+
+/** Older months: keep loading while the page is in use, show progress, refresh the page now and then. */
+async function loadInBackground(urls, token) {
+  const total = urls.length;
+  let done = 0, lastPaint = Date.now();
+  const bar = $("#bgLoad");
+  const paint = () => {
+    bar.hidden = false;
+    bar.querySelector("span").textContent = `Loading older games · ${done} of ${total} months`;
+    bar.querySelector("i").style.width = Math.round((done / total) * 100) + "%";
+  };
+  const refresh = () => {
+    if (token !== state.loadToken || $("#report").classList.contains("hidden")) return;
+    if (busyForRefresh()) return; // the page is in use: catch up on the next refresh
+    window.bgRefresh = true; // numbers count from their old values, nothing else moves
+    try { renderReport(); } finally { window.bgRefresh = false; }
+    lastPaint = Date.now();
+  };
+  paint();
+  try {
+    await fetchMonths(urls, token, () => {
+      done++;
+      paint();
+      if (Date.now() - lastPaint > 1500) refresh();
+    });
+  } catch {
+    if (token === state.loadToken) toast("Couldn't load some older games, try again in a moment");
+  }
+  if (token !== state.loadToken) return;
+  bar.hidden = true;
+  refresh();
 }
 
 function filteredGames(tclass = state.tclass) {
