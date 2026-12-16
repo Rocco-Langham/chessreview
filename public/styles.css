@@ -1473,3 +1473,16 @@ select, .board-controls button, .pager button { box-shadow: none; border-radius:
 .empty-actions .btn .muted { font-weight: 500; margin-left: 4px; }
 .empty-state .empty-more { margin-top: 16px; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--acc); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- game viewer: full screen ---------- */
+.viewer-overlay.fs { padding: 0; background: var(--bg); backdrop-filter: none; align-items: stretch; }
+.viewer-overlay.fs .viewer { width: 100%; min-height: 100vh; max-width: none; border: 0; border-radius: 0; box-shadow: none; padding: 20px 36px 24px; animation: none; }
+.viewer-overlay.fs .viewer-body { grid-template-columns: min(calc(100vh - 230px), 58vw) minmax(320px, 1fr); gap: 36px; justify-content: center; }
+.viewer-overlay.fs .vbar { font-size: 16px; }
+.viewer-overlay.fs .vmoves { max-height: calc(100vh - 520px); min-height: 160px; font-size: 14px; }
+.viewer-overlay.fs .eval-graph { height: 120px; }
+@media (max-width: 820px) {
+  .viewer-overlay.fs .viewer { padding: 14px; }
+  .viewer-overlay.fs .viewer-body { grid-template-columns: minmax(0, 1fr); }
+  .viewer-overlay.fs .vmoves { max-height: none; }
+}

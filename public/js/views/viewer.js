@@ -88,6 +88,7 @@ function setupViewer(pgn, white, black, timeControl, givenClocks) {
 }
 
 function closeViewer() {
+  if (state.viewer && state.viewer.full && document.fullscreenElement) document.exitFullscreen().catch(() => {});
   state.viewer = null;
   const el = $("#viewer");
   if (el) el.remove();
@@ -110,6 +111,17 @@ function viewerGoto(ply) {
   const on = $("#viewer .vmv.on");
   if (on) on.scrollIntoView({ block: "nearest" });
 }
+
+/** Full screen = the viewer fills the window; also asks the browser for real full screen where allowed. */
+function setViewerFull(on) {
+  const v = state.viewer;
+  if (!v) return;
+  v.full = on;
+  if (on && document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  renderViewer();
+}
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && state.viewer && state.viewer.full) setViewerFull(false); });
 
 // ---------- Stockfish review ----------
 const BAD_LABELS = new Set(["inaccuracy", "mistake", "miss", "blunder"]);
@@ -212,6 +224,7 @@ function renderViewer() {
     document.body.appendChild(el);
     document.body.classList.add("no-scroll");
   }
+  el.classList.toggle("fs", !!v.full);
   const g = v.game;
   if (v.loading || v.error) {
     el.innerHTML = `<div class="viewer"><button class="viewer-close" data-vclose>✕</button><div class="empty">${v.error ? esc(v.error) : "Loading game…"}</div></div>`;
@@ -294,6 +307,7 @@ function renderViewer() {
               <a href="${esc(g.url)}" target="_blank" rel="noopener">Open on chess.com ↗</a>`}
             </div>
           </div>
+          <button class="btn btn-ghost" data-vfull title="${v.full ? "Exit full screen (Esc)" : "Full screen (F)"}">${v.full ? "✕ Exit full screen" : "⛶ Full screen"}</button>
           <button class="viewer-close" data-vclose title="Close (Esc)">✕</button>
         </div>
       </div>
@@ -335,7 +349,8 @@ document.addEventListener("click", (e) => {
   const open = e.target.closest("[data-view-game]");
   if (open && !e.target.closest("a") && !$("#viewer")) { e.preventDefault(); openGame(open.dataset.viewGame, open.dataset.vstart != null ? +open.dataset.vstart : undefined); return; }
   if (!$("#viewer")) return;
-  if (e.target.closest("[data-vclose]") || e.target.id === "viewer") { closeViewer(); return; }
+  if (e.target.closest("#viewer [data-vfull]")) { setViewerFull(!(state.viewer && state.viewer.full)); return; }
+  if (e.target.closest("[data-vclose]") || (e.target.id === "viewer" && !(state.viewer && state.viewer.full))) { closeViewer(); return; }
   if (e.target.closest("#viewer [data-go]")) { closeViewer(); return; } // let the router handle it
   const p = e.target.closest("#viewer [data-vply]");
   if (p) { viewerGoto(+p.dataset.vply); return; }
@@ -345,7 +360,9 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (!state.viewer || !state.viewer.moves) { if (state.viewer && e.key === "Escape") closeViewer(); return; }
   const v = state.viewer;
-  if (e.key === "Escape") closeViewer();
+  if (/input|select|textarea/i.test(e.target.tagName)) return;
+  if (e.key === "Escape") { if (v.full) setViewerFull(false); else closeViewer(); }
+  else if (e.key === "f" || e.key === "F") { if (e.metaKey || e.ctrlKey || e.altKey) return; setViewerFull(!v.full); }
   else if (e.key === "ArrowLeft") viewerGoto(v.ply - 1);
   else if (e.key === "ArrowRight") viewerGoto(v.ply + 1);
   else if (e.key === "Home") viewerGoto(0);
